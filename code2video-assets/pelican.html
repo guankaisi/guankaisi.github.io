@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>A day on two wheels · Three.js</title>
+  <link rel="stylesheet" href="stix.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #242424; font: 14px/1.45 system-ui,sans-serif; }
+    main { margin: 3vh auto; width: min(1100px,100% - 32px,max(580px,(100svh - 215px) * 1.778)); }
+    a { color: #386b9c; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1 { font: 600 clamp(28px,4vw,44px)/1.2 "STIX Two Text",Georgia,serif; margin: .45em 0 .35em; }
+    figure { background: #f8f8f8; margin: 0; padding: 12px; border-radius: 12px; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 6px; }
+    div { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+    button { border: 0; background: #242424; color: white; border-radius: 32px; font: inherit; padding: 8px 12px; min-width: 74px; }
+    output { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 7em; text-align: right; }
+    button,input { cursor: pointer; }
+    input { flex: 1; min-width: 0; accent-color: #567d99; }
+    p { color: #555; max-width: 72ch; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../code2video.html#ride">← Back to both films</a>
+    <h1>A day on two wheels</h1>
+    <figure>
+      <canvas width="1920" height="1080" aria-label="A white pelican cycling on a coastal path"></canvas>
+      <div>
+        <button type="button">Play</button>
+        <input type="range" min="0" max="479" value="0" aria-label="Frame">
+        <output>001 / 480</output>
+      </div>
+    </figure>
+    <p>This page runs the <a href="pelican.js" download>original scene</a> in WebGL. Drag to any frame or use the arrow keys on the slider. The film samples the scene 24 times per second, from frame 1 at 0 s through frame 480 at 19.958 s.</p>
+    <p id="notice" role="status" hidden>WebGL is unavailable. <a href="pelican-three.mp4">Watch the rendered film</a>.</p>
+  </main>
+  <script src="three.min.js"></script>
+  <script src="pelican.js"></script>
+  <script>
+    const slider = document.querySelector('input');
+    const play = document.querySelector('button');
+    const output = document.querySelector('output');
+    let draw, start, animation = null, current = -1;
+    function show(n) {
+      if (current === n) return;
+      current = n;
+      draw(n / 24);
+      slider.value = n;
+      output.value = String(n+1).padStart(3,'0') + ' / 480';
+      slider.setAttribute('aria-valuetext','Frame ' + (n+1));
+    }
+    function pause() {
+      cancelAnimationFrame(animation);
+      animation = null;
+      play.textContent = current === 479 ? 'Replay' : 'Play';
+    }
+    function tick(now) {
+      const frame = Math.max(0,Math.floor((now - start) * .024));
+      show(Math.min(frame,479));
+      if (frame >= 479) pause();
+      else animation = requestAnimationFrame(tick);
+    }
+    play.addEventListener('click', () => {
+      if (animation !== null) return pause();
+      if (current === 479) show(0);
+      start = performance.now() - current * 1000 / 24;
+      play.textContent = 'Pause';
+      animation = requestAnimationFrame(tick);
+    });
+    slider.addEventListener('input', () => { show(slider.valueAsNumber); pause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    try {
+      draw = makeRide(document.querySelector('canvas'),1920,1080);
+      show(0);
+    } catch (error) {
+      document.querySelector('figure').hidden = true;
+      document.getElementById('notice').hidden = false;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

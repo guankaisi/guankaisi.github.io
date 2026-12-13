@@ -1,0 +1,2269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will LLM-based code2video replace video generation models? | Blog</title>
+  <link rel="stylesheet" href="code2video-assets/stix.css">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #242424;
+      --muted: #606060;
+      --surface: #f8f8f8;
+      --control: #eaeaea;
+      --blue: #9cceed;
+      --lime: #d2e68e;
+      --gold: #f6dc7a;
+      --accent: #386b9c;
+      --rust: #a2392c;
+      --serif: "STIX Two Text", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --column: 664px;
+      --gutter: clamp(18px, 5vw, 36px);
+    }
+    * { box-sizing: border-box; }
+    html { background: white; -webkit-text-size-adjust: 100%; scroll-padding-top: 68px; }
+    body { margin: 0; font: 15px/1.4 var(--sans); color: var(--ink); }
+    a { color: inherit; text-decoration: none; }
+    button, input, summary { cursor: pointer; }
+    button { border: none; padding: 0; background: none; font: inherit; color: inherit; }
+    a, button { transition: background .15s, color .15s; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    ::selection { color: #151515; background: #d4eafa; }
+    .icon {
+      width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7;
+      stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex: none;
+    }
+
+    /* Masthead, narrow-screen menu and the reading column */
+    .header { position: sticky; top: 0; z-index: 5; background: #fff; transition: transform .22s; }
+    .header.away:not(:focus-within, :has([open])) { transform: translateY(-100%); }
+    .nav { height: 54px; padding: 0 clamp(18px, 2vw, 36px); display: flex; align-items: center; gap: 28px; }
+    .brand { margin-right: auto; text-transform: uppercase; letter-spacing: .089em; font-weight: 500; font-size: 16px; }
+    .nav a:hover, .toc summary:hover, .footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .toc { display: none; position: relative; }
+    .toc summary { list-style: none; display: flex; align-items: center; gap: 6px; padding: 10px 0; }
+    .toc summary::-webkit-details-marker { display: none; }
+    .toc ul, .chapters ul { list-style: none; margin: 0; padding: 0; }
+    .toc > ul {
+      position: absolute; top: 100%; right: 0; width: min(295px, 100vw - 36px);
+      max-height: calc(100dvh - 72px); overflow: auto; padding: 12px 18px;
+      background: white; box-shadow: 0 2px 15px #0001; border: 1px solid #eee; border-radius: 9px;
+    }
+    .toc li a { display: block; padding: 6px 0; }
+    .toc ul ul { padding-inline-start: 13px; color: var(--muted); font-size: 13px; }
+    .post-header { margin: 42px var(--gutter) 30px; text-align: center; }
+    .post-title {
+      margin: 0 auto; max-width: var(--column); font: 700 33px/1.24 var(--serif);
+      letter-spacing: -.014em; text-wrap: balance;
+    }
+    .post-meta { margin-top: 14px; }
+    .post-meta time { color: var(--muted); }
+    .reading, .footer { width: min(var(--column), 100% - var(--gutter) * 2); margin-inline: auto; }
+    .reading { position: relative; display: flow-root; }
+    .chapters { position: absolute; top: 0; bottom: 0; right: calc(100% + 44px); width: 195px; }
+    .chapters > ul {
+      position: sticky; top: 72px; font: 13px/1.38 var(--sans); color: #606060;
+      max-height: calc(100vh - 95px); overflow-y: auto; padding-left: 16px;
+    }
+    .chapters a { position: relative; display: block; padding: 4px 0; }
+    .chapters ul ul { padding-left: 13px; }
+    .chapters > ul > li:not(:first-child) { margin-top: 4px; }
+    .chapters a[aria-current] { color: #191919; }
+    .chapters a[aria-current]::before {
+      content: ""; position: absolute; top: 11px; left: -12px; width: 4px; height: 4px;
+      border-radius: 50%; background: currentColor;
+    }
+    .chapters a:hover { text-decoration: underline; text-decoration-color: #aaa; text-underline-offset: 3px; }
+    .post-content { font: 18px/1.52 var(--serif); overflow-wrap: break-word; }
+    .post-content h2 { margin: 48px 0 20px; font-size: 25px; line-height: 1.24; letter-spacing: -.008em; }
+    .post-content h2:first-child { margin-top: 0; }
+    .post-content h3 { margin: 35px 0 16px; font: italic 23px/1.25 var(--serif); }
+    .post-content p, .post-content ul, .post-content ol { margin: 0 0 1.34em; }
+    .post-content ul, .post-content ol { padding-left: 1.32em; }
+    .post-content ul { list-style-type: square; }
+    .post-content li { padding-left: .08em; margin-top: .5em; }
+    .post-content a { text-decoration: underline; text-decoration-color: #b3b3b3; text-underline-offset: .13em; text-decoration-thickness: 1px; }
+    .post-content a:hover { text-decoration-color: currentColor; }
+    #code-as-the-canvas + h3 { margin-top: 18px; }
+    .video-tools { position: relative; }
+    .video-tools .tool-name { white-space: nowrap; }
+    .video-tools sup { font: 500 .72em/0 var(--sans); }
+    .video-tools sup a { color: var(--accent); text-decoration: none; padding-inline: 2px; }
+    .video-tools sup a:hover, .video-tools sup a:target { text-decoration: underline; }
+    .sidenotes {
+      position: absolute; top: 0; left: calc(100% + 52px); width: min(226px, 50vw - 418px);
+      font: 15px/1.38 var(--serif); color: #3f3f3f;
+    }
+    .sidenotes > div + div { margin-top: 9px; }
+    .sidenotes > div:target { background: #fff3be; }
+    /* In-text numbers lead to this article’s bibliography. */
+    sup.cite { font: 500 clamp(11px, .68em, 12px)/0 var(--sans); white-space: nowrap; }
+    sup.cite::before { content: "\2060"; } /* Keep a citation with the preceding word. */
+    article sup.cite a { color: var(--accent); text-decoration: none; padding-inline: 2px; }
+    article sup.cite a:hover, article sup.cite a:focus-visible { text-decoration: underline; }
+    sup.cite a:target, .refs li:target { background: #fff3be; }
+    .post-content .ref-return { display: none; margin-left: .35em; color: var(--accent); text-decoration: none; }
+    .refs li:target .ref-return { display: inline-block; }
+    .ref-return::before { content: "↩"; }
+    .ref-return:hover { text-decoration: underline; }
+    .bib-box { background: var(--surface); padding: 16px; border-radius: 10px; }
+    .bib-box header { display: flex; align-items: center; gap: 16px; font: 14px/1.5 var(--sans); }
+    .bib-box strong { margin-right: auto; }
+    .bib-box button { color: var(--accent); }
+    .bib-box pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.65 var(--mono); margin: 14px 0 0; }
+    .refs { font-size: 16px; line-height: 1.45; }
+    .refs li { margin-top: 12px; }
+    .eq, .fm-eq { overflow: auto hidden; }
+    .eq { margin: 0 0 1.4em; padding: 6px 0; text-align: center; }
+    .eq math { margin: 0; font-size: 1.03em; }
+    .footer { display: flex; justify-content: space-between; border-top: 1px solid #eee; padding-block: 20px 36px; margin-top: 48px; font-size: 13px; color: var(--muted); }
+
+    /* One transport keeps both native clips on the same 480-frame timeline. */
+    .ride {
+      width: min(1100px, 100% - var(--gutter) * 2); margin: 0 auto 44px;
+      font: 13px/1.4 var(--sans); font-variant-numeric: tabular-nums;
+    }
+    .ride-panel { padding: 14px 16px 12px; background: var(--surface); border-radius: 12px; }
+    .ride-head, .ride-tools, .ride-meta, .take-head { display: flex; align-items: center; gap: 12px; }
+    .ride-head, .take-head { justify-content: space-between; }
+    .ride-head { margin: 0 0 12px; }
+    .ride-head strong, .take-head strong { font-size: 15px; font-weight: 500; }
+    .take-switch { display: flex; gap: 2px; }
+    .take-switch button, .ride-meta button, .ride-meta a {
+      font-size: 12.5px; border-radius: 22px; padding: 7px 11px; color: #565656;
+    }
+    .take-switch button[aria-pressed=true], .take-switch button:hover,
+    .ride-meta button[aria-pressed=true], .ride-meta button:hover, .ride-meta a:hover { color: #161616; background: var(--control); }
+    .screens { display: grid; grid-template-columns: 64fr 63fr; gap: 8px; }
+    .screen { position: relative; overflow: hidden; background: #202635; border-radius: 7px; }
+    .screen video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
+    .screen button {
+      position: relative; display: block; width: 100%; aspect-ratio: 16/9; color: white;
+      background: linear-gradient(180deg,#0005,transparent 26%);
+    }
+    .screen + .screen button { aspect-ratio: 7/4; }
+    .screen button:focus-visible { outline-offset: -4px; }
+    .film-label { position: absolute; left: 14px; top: 12px; display: flex; align-items: center; gap: 7px; text-shadow: 0 1px 4px #000a; }
+    .film-label::before { content: ""; display: block; width: 9px; height: 9px; border-radius: 2px; background: var(--blue); }
+    .screen + .screen .film-label::before { background: var(--lime); }
+    .ride-tools { margin-top: 13px; gap: 14px; }
+    .ride-play { background: var(--ink); display: grid; place-items: center; border-radius: 50%; width: 36px; height: 36px; flex: none; color: #fff; }
+    .ride-play:hover { background: #4c4c4c; }
+    .ride-play .icon { width: 15px; height: 15px; }
+    .ride-play:not(.replay) .icon, .clip-toggle .icon, .loop-toggle .icon { stroke: none; fill: currentColor; }
+    .ride-tools input {
+      flex: 1; appearance: none; min-width: 0; height: 30px; margin: 0;
+      background: linear-gradient(90deg,#737373 var(--pos,0%),#dcdcdc var(--pos,0%)) center / 100% 5px no-repeat;
+    }
+    .ride-tools input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; background: white; border: 1px solid #a5a5a5; border-radius: 50%; box-shadow: 0 1px 2px #0001; }
+    .ride-tools input::-moz-range-thumb { background: white; width: 14px; height: 14px; border: 1px solid #aaa; border-radius: 50%; }
+    .ride-tools output { color: #4b4b4b; font-size: 12px; white-space: nowrap; }
+    .ride-meta { gap: 2px; margin: 5px -4px -2px; flex-wrap: wrap; }
+    .ride-meta a { margin-left: auto; }
+    .ride figcaption { color: var(--muted); max-width: var(--column); margin: 20px auto 0; }
+    .ride blockquote { margin: 0; border-left: 2px solid #d4d4d4; padding-left: 16px; }
+    .ride blockquote p { margin: 0; font: 14px/1.48 var(--sans); }
+    .ride blockquote p:first-child { margin-bottom: 5px; font: italic 18px/1.38 var(--serif); color: var(--ink); }
+    .ride blockquote a { text-decoration: underline; text-underline-offset: .13em; text-decoration-color: #b3b3b3; }
+    .ride blockquote a:hover { text-decoration-color: currentColor; }
+    @media(max-width:760px){
+      .ride { width: min(540px,100% - 24px); margin-bottom: 34px; }
+      .ride-panel { padding: 12px; }
+      .screens { grid-template-columns: 1fr; gap: 6px; }
+      .ride-head { flex-wrap: wrap; gap: 6px; }
+      .ride-tools { gap: 9px; margin-top: 9px; }
+      .ride-meta button, .ride-meta a, .take-switch button { font-size: 12px; padding: 7px 8px; }
+      .ride figcaption { padding-inline: 6px; }
+      .film-label { top: 8px; left: 9px; font-size: 11px; gap: 5px; }
+    }
+    @media(max-width:430px){
+      .ride-head strong { width: 100%; }
+      .ride-meta a { margin-left: 0; }
+      .ride-tools output { font-size: 11px; }
+    }
+
+
+    /* Inline interactive figures */
+    .loop { margin: 40px 0 42px; font: 13px/1.43 var(--sans); }
+    .loop [hidden] { display: none; }
+    .loop-card { --pad: 20px; background: var(--surface); border-radius: 12px; padding: var(--pad); }
+    .loop-head, .lc-foot, .loop-player, .fm-ctl { display: flex; justify-content: space-between; align-items: center; }
+    .loop-head { gap: 10px; }
+    .loop-head h4, .lc-text h5 { font: 500 15px/1.32 var(--sans); margin: 0; }
+    .loop-tabs, .lc-flip, .transport { display: flex; gap: 3px; align-items: center; }
+    .loop-tabs button, .lc-flip button {
+      font-size: 12.5px; line-height: 1.35; color: var(--muted); padding: 7px 11px; border-radius: 30px;
+    }
+    .loop button[aria-pressed="true"], .loop-tabs button:hover, .lc-flip button:hover {
+      color: var(--ink); background: var(--control);
+    }
+    .pe-demo { margin-block: 24px 36px; }
+    .pe-demo .loop-head { flex-wrap: wrap; }
+    .pe-demo .pe-line {
+      display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; align-items: baseline; margin-top: 18px;
+      font: 17px/1.56 var(--serif);
+    }
+    .pe-demo .pe-line + .pe-line { padding-top: 18px; border-top: 1px solid #ddd; }
+    .pe-line > small { font: 500 12px/1.4 var(--sans); color: var(--muted); }
+    .pe-line .pe-field + .pe-field { margin-top: 14px; }
+    .pe-field code { display: block; margin-bottom: 4px; color: var(--muted); font: 11.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+    .pe-prompts { margin: 0 0 28px; font: 14px/1.5 var(--sans); }
+    .pe-prompts h4 { margin: 0 0 6px; font: 500 16px/1.35 var(--sans); }
+    .pe-prompts p { margin: 0 0 14px; color: var(--muted); }
+    .pe-prompts details { border-top: 1px solid #dedede; }
+    .pe-prompts details:last-child { border-bottom: 1px solid #dedede; }
+    .pe-prompts summary {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto 10px; align-items: center;
+      padding: 13px 3px 13px 0; column-gap: 14px; list-style: none; font-weight: 500;
+    }
+    .pe-prompts summary::-webkit-details-marker { display: none; }
+    .pe-prompts summary small { font: 12px/1.4 var(--sans); color: var(--muted); }
+    .pe-prompts summary::after {
+      content: ""; width: 6px; height: 6px; border: solid var(--muted);
+      border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+    }
+    .pe-prompts details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+    .pe-prompts summary:hover { color: var(--accent); }
+    .pe-prompts .pe-intent { color: var(--ink); font: 17px/1.48 var(--serif); }
+    .pe-prompts pre {
+      margin: 0 0 12px; padding: 14px 16px; border-radius: 7px; background: var(--surface);
+      font: 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .pe-prompts .pe-note { border-left: 2px solid var(--blue); padding-left: 12px; margin-bottom: 19px; }
+    .pe-prompts .pe-note strong { color: var(--ink); font-weight: 500; }
+    @media (max-width: 480px) {
+      .pe-prompts summary { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+      .pe-prompts summary small { grid-column: 1; }
+      .pe-prompts summary::after { grid-column: 2; grid-row: 1 / 3; }
+    }
+    .pe-line select, .pe-line mark { color: inherit; background: #deedf7; border-radius: 4px; }
+    .pe-line select {
+      appearance: none; cursor: pointer; font: inherit; border: 0; max-width: 100%;
+      padding: 2px 24px 2px 6px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23305e82' stroke-width='1.6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 7px center;
+    }
+    .pe-line select:hover { background-color: #c7e2f5; }
+    .pe-line mark { padding: 1px 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    @media (max-width: 540px) {
+      .pe-demo .pe-line { grid-template-columns: 1fr; gap: 6px; font-size: 16px; }
+      .pe-demo .loop-tabs { flex-wrap: wrap; }
+    }
+    .loop-stage { margin: 26px 0 30px; }
+    .workflow {
+      --gap: 23px; --node-height: 38px; --line: #919191;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: 42px auto; column-gap: var(--gap); color: #222;
+    }
+    .workflow button { min-width: 0; position: relative; font-size: 13px; }
+    .workflow button:not(.retry) { grid-row: 2; align-self: start; }
+    .workflow .step-label {
+      display: grid; place-items: center; height: var(--node-height); border-radius: 5px;
+      background: color-mix(in srgb, var(--tone) 38%, white); transition: background .4s, box-shadow .25s;
+    }
+    .workflow button:nth-child(odd) { --tone: var(--blue); }
+    .workflow button:nth-child(even) { --tone: var(--lime); }
+    .workflow button[data-step="2"] { --tone: var(--gold); }
+    .workflow small { color: var(--muted); font: 11px/1.3 var(--sans); display: block; margin-top: 6px; white-space: nowrap; }
+    .workflow button.done .step-label { background: color-mix(in srgb, var(--tone) 72%, white); }
+    .workflow button:is(:hover,[aria-current]) .step-label {
+      background: var(--tone); box-shadow: 0 0 0 1px #0002 inset, 0 1px 3px #00000009;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .workflow [aria-current] .step-label { position: relative; overflow: hidden; isolation: isolate; }
+      .workflow [aria-current] .step-label::before {
+        content: ""; position: absolute; inset: 0; z-index: -1; background: #ffffff9c;
+        transform-origin: right; animation: fill-step .85s ease-out forwards;
+      }
+      .paused .workflow [aria-current] .step-label::before { animation: none; background: transparent; }
+      @keyframes fill-step { to { transform: scaleX(0); } }
+    }
+    /* Every connector occupies the actual gap between two button edges. */
+    .workflow button:not(:first-child, .retry)::before,
+    .workflow button:not(:first-child, .retry)::after,
+    .workflow .retry::after {
+      content: ""; position: absolute; pointer-events: none;
+      top: calc(var(--node-height) / 2); color: var(--line);
+    }
+    .workflow button:not(:first-child, .retry)::before {
+      right: 100%; width: var(--gap); border-top: 1.5px solid; transform: translateY(-50%);
+    }
+    .workflow button:not(:first-child, .retry)::after, .workflow .retry::after {
+      width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    }
+    .workflow button:not(:first-child, .retry)::after {
+      right: calc(100% + 2px); transform: translateY(-50%) rotate(-45deg);
+    }
+    .workflow .retry {
+      grid-column: 2 / 5; grid-row: 1; align-self: end;
+      margin-inline: calc((100% - 2 * var(--gap)) / 6); height: 28px;
+      border: 1.5px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0;
+      color: var(--muted);
+    }
+    .workflow .retry::after {
+      top: auto; bottom: 2px; left: -.75px; transform: translateX(-50%) rotate(45deg);
+    }
+    .workflow .retry span {
+      position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font-size: 12px; line-height: 26px;
+      background: var(--surface); padding: 0 11px; white-space: nowrap; border-radius: 20px;
+    }
+    .workflow .retry:is(:hover, [aria-current]) { --line: #a5791a; }
+    .workflow .retry:is(:hover, [aria-current]) span { color: #242424; background: var(--gold); }
+    /* Keep each line in the grid. Move the chevron along the active connection. */
+    .workflow button.flow-edge { --line: #347ac4; }
+    .workflow button:not(.retry).flow-edge::before { border-top-width: 2px; }
+    .workflow button.flow-edge::after { border-width: 0 2px 2px 0; width: 7px; height: 7px; }
+    .workflow .retry.flow-edge { border-width: 2px 2px 0; }
+    .workflow .retry span { z-index: 1; }
+    @media (prefers-reduced-motion: no-preference) {
+      .workflow button.flow-edge::after {
+        animation: send-right 1.25s ease-in-out infinite both;
+        animation-play-state: paused;
+      }
+      .workflow .retry.flow-edge::after {
+        animation: send-back 2.5s linear infinite both;
+        animation-play-state: paused;
+        left: -2px; top: -2px; bottom: auto; transform: rotate(-45deg);
+        offset-path: var(--return-path); offset-rotate: auto;
+      }
+      .loop-stage.tracing .workflow .flow-edge::after,
+      .workflow .flow-edge.once::after { animation-play-state: running; }
+      .workflow .flow-edge.once::after { animation-iteration-count: 1; }
+      @keyframes send-right {
+        0% { transform: translate(calc(9px - var(--gap)), -50%) rotate(-45deg); opacity: 0; }
+        14% { opacity: 1; }
+        72%, 100% { transform: translate(0, -50%) rotate(-45deg); opacity: 1; }
+      }
+      @keyframes send-back {
+        0% { offset-distance: 0%; opacity: 0; }
+        6% { opacity: 1; }
+        88%, 100% { offset-distance: 100%; opacity: 1; }
+      }
+    }
+    .loop-callout {
+      display: grid; grid-template-columns: minmax(0,1fr) 46%; gap: 20px; align-items: start;
+      min-height: 202px; padding-top: 6px;
+    }
+    .lc-text p { margin: 6px 0 0; color: #555; }
+    .lc-code {
+      background: #eee; font: 11.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+      padding: 10px; border-radius: 6px; margin: 13px 0 0;
+    }
+    .lc-code .del { color: var(--rust); }
+    .lc-code .add { color: #2f684a; }
+    .lc-code.say { background: #deedf7; font: 14px/1.48 var(--sans); padding: 12px; }
+    .lc-code.list { font: 13px/1.42 var(--sans); background: none; padding: 0; white-space: normal; }
+    .lc-code .row { display: flex; gap: 7px; align-items: baseline; }
+    .lc-code .row + .row { margin-top: 6px; }
+    .lc-code .row b, .lc-marks i b {
+      display: inline-grid; flex: none; place-items: center; width: 16px; height: 16px; font: 500 10px var(--sans);
+      background: #ab4936; color: white; border-radius: 50%;
+    }
+    .lc-code b.good, .lc-marks.good i b { background: #416d4b; }
+    .lc-frame { position: relative; border-radius: 7px; overflow: hidden; aspect-ratio: 16/9; background: #eee; }
+    .lc-media, .lc-marks { position: absolute; inset: 0; }
+    .lc-media iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+    .lc-marks { pointer-events: none; transition: opacity .24s; }
+    .lc-marks i { position: absolute; border: 1.5px solid #ab4936; border-radius: 5px; box-shadow: 0 0 0 1px #ffffff96; }
+    .lc-marks i b { position: absolute; left: -1px; top: -1px; border-radius: 4px 0 4px 0; }
+    .lc-marks.good i { border-color: #416d4b; }
+    .lc-foot { margin-top: 6px; min-height: 29px; font-size: 11.5px; color: var(--muted); gap: 6px; }
+    .lc-hint { white-space: nowrap; }
+    .clip-toggle { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; padding: 6px 0; color: var(--ink); }
+    .clip-toggle .icon { width: 12px; height: 12px; }
+    .lc-flip button { font-size: 12px; padding: 6px 9px; }
+    .loop-player { gap: 6px; margin-top: 16px; }
+    .loop-toggle, .transport button, .loop-end {
+      display: inline-flex; align-items: center; justify-content: center; background: var(--control);
+      border-radius: 99px; width: 34px; height: 34px; flex: none;
+    }
+    .loop-toggle .icon { width: 13px; height: 13px; }
+    .loop-player button:not([data-step]):hover { background: #dedede; }
+    .loop-end { width: auto; padding: 0 15px; font-size: 14px; gap: 5px; }
+    .loop-end .icon { width: 13px; height: 13px; }
+    .loop-steps { display: flex; align-items: center; margin-inline: auto; }
+    .loop-steps button { height: 34px; min-width: 23px; display: grid; place-items: center; }
+    .loop-bar { display: block; height: 6px; width: 6px; border-radius: 8px; background: #d3d3d3; overflow: hidden; }
+    .loop-steps [aria-current] .loop-bar { width: 40px; background: #e1e1e1; }
+    .loop-bar::after {
+      content: ""; display: block; height: 100%; background: #595959;
+      transform-origin: left; transform: scaleX(var(--progress,0)); border-radius: inherit;
+    }
+    .loop-steps .done .loop-bar { background: #999; }
+    .paused .loop-steps [aria-current] .loop-bar::after { transform: none; }
+    .loop-steps button:hover .loop-bar { background: #898989; }
+    .loop figcaption { margin-top: 13px; text-align: left; color: #555; font: 13px/1.4 var(--sans); }
+    .loop figcaption strong { font-weight: 550; }
+
+    /* Flow matching */
+    .fm .loop-stage { margin: 30px 0; }
+    .loop-stage > svg { display: block; width: 100%; overflow: visible; }
+    .loop-stage text { fill: var(--ink); font-family: var(--sans); pointer-events: none; }
+    .loop-stage .detail, .loop-stage .edge-label { font-size: 12.5px; fill: #626262; }
+    .loop-stage .detail.on, .loop-stage .edge-label.on { fill: #242424; font-weight: 500; }
+    .node { cursor: pointer; --tone: var(--blue); }
+    .node[data-id="net"] { --tone: var(--gold); }
+    .node:is([data-id="loss"],[data-id="step"],[data-id="dec"],[data-id="xt"]) { --tone: var(--lime); }
+    .node .name { font-size: 13.5px; font-weight: 400; }
+    .node rect:not(.cell) { fill: white; stroke: #c5c5c5; stroke-width: 1; transition: fill .35s, stroke .25s; }
+    .node.src rect { stroke-dasharray: 3 3; }
+    .node.done rect:not(.cell) { fill: color-mix(in srgb, var(--tone) 45%, white); }
+    .node:is(:hover,.on) rect:not(.cell) { fill: var(--tone); stroke: #0003; }
+    .node.pending .pic { opacity: 0; }
+    .node.pending .frame { stroke-dasharray: 3 3; }
+    .node:focus:not(:focus-visible) { outline: none; }
+    .edge path { stroke: #b5b5b5; stroke-width: 1.65; fill: none; }
+    .edge polygon { fill: #aaa; }
+    .edge.on path { stroke: #347ac4; stroke-width: 2; }
+    .edge.on polygon { fill: #347ac4; }
+    .edge polyline { display: none; pointer-events: none; }
+    .edge.moving polygon { display: none; }
+    .edge.moving polyline {
+      display: inline; fill: none; stroke: #347ac4; stroke-width: 2.5;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .cell { stroke: white; stroke-width: .45; }
+    .fm-math { height: 100%; display: grid; place-items: center; font-size: 11px; pointer-events: none; }
+    .fm .loop-callout { grid-template-columns: minmax(0,1fr) 44%; min-height: 161px; }
+    .fm-eq { padding: 12px 0; margin-top: 9px; font-size: 17px; }
+    .fm-eq math { margin: 0; }
+    .latent-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .latent-preview > * { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .latent-preview img, .latent-preview canvas { grid-column: 2; grid-row: 1; aspect-ratio: 3/2; object-fit: cover; }
+    .fm-preview { background: white; outline: 1px solid #ddd; }
+    .fm-ctl { margin-top: 12px; gap: 8px; font-size: 12px; color: #555; }
+    .fm-ctl output { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .fm-ctl output[for="inference-steps"] { min-width: 6.5ch; }
+    .fm-ctl select {
+      font: inherit; font-variant-numeric: tabular-nums; color: var(--ink);
+      padding: 4px 3px; border: 1px solid #ddd; border-radius: 6px;
+      background: white; cursor: pointer;
+    }
+    .fm-ctl input {
+      appearance: none; margin: 0; flex: 1; min-width: 0; height: 30px;
+      background: linear-gradient(to right, #8bbfe3 var(--time), #ddd var(--time)) center/100% 5px no-repeat;
+    }
+    .fm-ctl input::-webkit-slider-thumb {
+      appearance: none; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #bbb;
+      background: white; box-shadow: 0 1px 3px #0001;
+    }
+    .fm-ctl input::-moz-range-thumb { background: white; border: 1px solid #bbb; border-radius: 50%; }
+
+    /* The two pipelines use different units. Only text files share a scale. */
+    .ledger, .paint-demo { font-variant-numeric: tabular-nums; margin-block: 26px 36px; }
+    .ledger .take-head, .paint-demo .loop-head, .repaint-controls { flex-wrap: wrap; }
+    .ledger .take-switch, .paint-demo .take-switch { align-items: center; flex-wrap: wrap; }
+    .counter-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin: 17px 0; }
+    .counter-grid section {
+      --key: #87bfe7; padding: 17px 18px; background: #e6f1f9; border-radius: 9px;
+    }
+    .counter-grid section + section { --key: #b8d360; background: #eef4d9; }
+    .counter-grid h5 {
+      display: flex; gap: 7px; align-items: center; margin: 0;
+      font: 550 13px/1.35 var(--sans);
+    }
+    .counter-grid h5::before { content: ""; background: var(--key); width: 9px; height: 9px; border-radius: 2px; }
+    .counter-grid h5 span { font-weight: 400; color: #515151; margin-left: auto; font-size: 12px; }
+    .counter-grid strong {
+      display: block; margin: 16px 0 4px; font: 500 38px/1.08 var(--sans);
+      font-variant-numeric: tabular-nums; letter-spacing: -.045em;
+    }
+    .counter-grid small { display: block; color: #484848; font-size: 12px; }
+    .counter-grid small span { white-space: nowrap; }
+    .counter-grid small span::before { content: " · "; }
+    .ledger .track { height: 6px; margin-top: 15px; background: #0000000c; border-radius: 2px; }
+    .ledger .track i { display: block; height: 100%; background: var(--key); border-radius: inherit; }
+    .ledger p, .paint-demo p { margin: .65em 0; line-height: 1.5; color: #525252; }
+    .ledger details, .paint-demo details { border-top: 1px solid #dedede; }
+    .ledger summary, .paint-demo summary {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      list-style: none; padding: 12px 0; font-weight: 500;
+    }
+    .ledger summary::-webkit-details-marker, .paint-demo summary::-webkit-details-marker { display: none; }
+    .ledger summary::after, .paint-demo summary::after { content: "+"; font: 16px/1 var(--sans); color: #666; }
+    .ledger details[open] summary::after, .paint-demo details[open] summary::after { content: "−"; }
+    .ledger table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .ledger th, .ledger td { text-align: right; border-bottom: 1px solid #e0e0e0; padding: 7px 4px; font-weight: 400; }
+    .ledger th:first-child, .ledger td:first-child { text-align: left; }
+    .ledger thead { color: #656565; }
+    .ledger tfoot td { font-weight: 550; }
+    .ledger code, .paint-demo code { font: 12px var(--mono); overflow-wrap: anywhere; }
+    .ledger .formula { background: white; border-radius: 6px; color: var(--ink); padding: 10px 12px; line-height: 1.75; }
+    .ledger .files { display: flex; gap: 8px 18px; flex-wrap: wrap; border-top: 1px solid #dedede; padding-top: 15px; font-size: 12px; }
+    .ledger .files a { text-decoration: none; color: var(--accent); }
+    .ledger .files a:hover { text-decoration: underline; }
+    .ledger .clip-choice button { font-size: 12px; }
+    .ledger .clip-choice button[aria-pressed=true] { background: #e4edc1; }
+    .ledger details > :last-child { margin-bottom: 14px; }
+    .paint-demo { --paint: #245bff; }
+    .paint-demo .swatches { display: flex; gap: 10px; align-items: center; }
+    .paint-demo .swatches button {
+      width: 26px; height: 26px; border-radius: 50%; padding: 3px; border: 1.5px solid transparent;
+      background: var(--chip) content-box; transition: border-color .15s;
+    }
+    .paint-demo .swatches button[aria-pressed=true] { border-color: var(--chip); background: var(--chip) content-box; }
+    .paint-demo .swatches button:hover { border-color: #888; }
+    .paint-demo .bike {
+      display: block; margin: 8px auto 6px; width: min(100%, 348px); height: auto;
+      color: var(--paint); transition: color .22s;
+    }
+    .paint-change { display: flex; justify-content: center; gap: 12px; align-items: center; margin-bottom: 19px; }
+    .paint-change code { display: inline-flex; align-items: center; gap: 6px; }
+    .paint-change code::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: #0d9796; }
+    .paint-change code:last-child::before { background: var(--paint); }
+    .repaint-controls { display: flex; align-items: center; gap: 6px; justify-content: space-between; padding-top: 11px; border-top: 1px solid #dedede; }
+    .paint-demo .counter-grid { margin: 12px 0 16px; }
+    .paint-demo .counter-grid strong { font-size: 30px; margin-top: 11px; }
+    .paint-demo details:last-child:not([open]) summary { padding-bottom: 0; }
+    .paint-demo pre {
+      margin: 0; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px;
+      background: #fff; font: 12px/1.6 var(--mono);
+    }
+    .post-content .scale-note { color: var(--muted); margin: -6px 0 22px; font: 13px/1.52 var(--sans); }
+    .scale-note:target { background: #fff3be; }
+    .post-content .scale-ref { color: var(--accent); text-decoration: none; padding-inline: 2px; font: 12px/1 var(--sans); }
+    @media (max-width: 560px) {
+      .counter-grid { gap: 7px; margin-block: 14px; }
+      .counter-grid section { padding: 13px 10px; }
+      .counter-grid h5 { font-size: 12px; flex-wrap: wrap; gap: 4px 6px; }
+      .counter-grid h5 span { flex-basis: 100%; font-size: 11px; }
+      .loop .counter-grid strong { font-size: clamp(23px,6.9vw,30px); }
+      .counter-grid small { font-size: 11px; }
+      .counter-grid small span { display: block; }
+      .counter-grid small span::before { content: none; }
+      .ledger table { font-size: 11px; }
+      .ledger th, .ledger td { padding: 6px 2px; }
+      .paint-demo .swatches { gap: 6px; }
+      .paint-demo .take-switch button { padding-inline: 7px; }
+      .paint-demo .bike { max-width: 300px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .paint-demo .bike { transition: none; } }
+    .refs code, .sidenotes code { font-size: .88em; overflow-wrap: anywhere; }
+    @media (max-width: 1179px) {
+      .chapters { display: none; }
+      .video-tools .sidenotes { position: static; width: auto; color: var(--muted); }
+      .sidenotes > div:not(:target):not(:has(:target)) { display: none; }
+      .sidenotes > div:is(:target, :has(:target)) { padding: 8px 12px; }
+      .toc { display: block; }
+    }
+    @media (max-width: 720px) {
+      .nav { height: 50px; gap: 18px; font-size: 14px; }
+      .brand { font-size: 14px; }
+      .post-header { margin-block: 32px 25px; }
+      .post-title { font-size: clamp(26px, 5vw, 32px); }
+      .post-meta { font-size: 14px; margin-top: 12px; }
+      .post-content h2 { margin-top: 38px; font-size: 23px; }
+      .post-content h3 { margin-top: 26px; font-size: 21px; }
+      .eq { font-size: clamp(13px, 4vw, 16px); }
+      .loop { margin-block: 30px 34px; }
+      .loop-head { flex-wrap: wrap; }
+      .loop-card { --pad: 15px; }
+      .fm .loop-stage { margin-block: 18px; }
+      .fm .loop-stage svg { max-height: 410px; }
+      .loop-callout, .fm .loop-callout { grid-template-columns: minmax(0,1fr); gap: 14px; min-height: 0; }
+      #loop .lc-text { min-height: 147px; }
+      .fm .lc-text { min-height: 125px; }
+      .lc-side, .latent { width: 100%; max-width: 430px; margin-inline: auto; }
+      .latent { max-width: 360px; }
+      .lc-code { margin-top: 10px; }
+      .fm-eq { margin-top: 6px; padding-block: 8px; }
+      .workflow { --gap: 17px; }
+      .workflow small { font-size: 10px; }
+      .workflow button, .workflow .retry span { font-size: 12px; }
+    }
+    @media (max-width: 620px) {
+      .workflow { --gap: clamp(11px, 3.6vw, 17px); --node-height: 42px; }
+      .workflow small { display: none; }
+      .workflow .retry span { padding-inline: 7px; }
+      .workflow .step-label { line-height: 1.15; text-wrap: balance; }
+    }
+    @media (max-width: 540px) {
+      .posts { display: none; }
+      .post-content { font-size: 17px; line-height: 1.55; }
+      .loop { margin-inline: -6px; }
+      .loop-head { gap: 8px; }
+      #loop .loop-head { display: block; }
+      #loop .loop-tabs { margin-top: 9px; justify-content: space-between; }
+      .loop-tabs button { padding: 7px 9px; font-size: 12px; }
+      .loop-stage { margin: 16px 0 20px; }
+      .loop-player { gap: 4px; flex-wrap: wrap; }
+      .loop-toggle, .transport button { width: 31px; height: 31px; }
+      .loop-steps button { min-width: 16px; padding-inline: 4px; }
+      .loop-steps [aria-current] .loop-bar { width: 25px; }
+      .loop-end { font-size: 13px; padding: 0 11px; height: 31px; }
+      .loop-end .icon { display: none; }
+      .loop figcaption { margin-inline: 6px; }
+      .fm-eq { font-size: 16px; }
+    }
+    @media (max-width: 383px) {
+      #loop .lc-text { min-height: 175px; }
+      .loop-tabs button { font-size: 11.5px; padding-inline: 6px; }
+      .workflow button, .workflow .retry span { font-size: 11px; }
+      .loop-steps { order: -1; width: 100%; justify-content: center; }
+      .loop-steps button { min-width: 26px; }
+      .loop-player { margin-top: 0; }
+      .loop-end { margin-left: auto; }
+      .fm-eq { font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+  <link rel="icon" href="assets/img/logo.jpg">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="essay">
+  <header class="header">
+    <nav class="site-nav" aria-label="Main">
+      <a class="identity" href="index.html">Home</a><a class="site-item" href="index.html#publications">Publications</a><a class="site-item" href="notebook.html" aria-current="page">Blog</a>
+      <details class="toc">
+        <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></svg>Contents</summary>
+        <ul>
+          <li><a href="#code-as-the-canvas">Code2Video with LLMs</a>
+            <ul>
+              <li><a href="#how-it-works">How it works</a></li>
+              <li><a href="#loop">The rendering loop</a></li>
+              <li><a href="#where-it-shines">What makes this possible for LLMs?</a></li>
+            </ul>
+          </li>
+          <li><a href="#pixels-from-noise">Video Generation Models</a>
+            <ul>
+              <li><a href="#the-pipeline">How it works</a></li>
+              <li><a href="#fm">Flow Matching Train</a></li>
+              <li><a href="#pixels-shines-breaks">Why prompt enhancement matters</a></li>
+            </ul>
+          </li>
+          <li><a href="#economics">Token Consumption</a>
+            <ul>
+              <li><a href="#budget">Token comparison</a></li>
+              <li><a href="#revisions">Token cost of an edit</a></li>
+              <li><a href="#discussion">A Few Takeaways</a></li>
+            </ul>
+          </li>
+          <li><a href="#replacement">So, Will It Replace?</a>
+            <ul>
+              <li><a href="#feedback">Video models as tools for LLMs</a></li>
+              <li><a href="#planning">Code2Video for prompt enhancement</a></li>
+              <li><a href="#editing-data">Training data for precise edits</a></li>
+              <li><a href="#outlook">Looking ahead</a></li>
+            </ul>
+          </li>
+          <li><a href="#references">References</a></li>
+          <li><a href="#citation">Cite this post</a></li>
+        </ul>
+      </details>
+    </nav>
+  </header>
+
+  <main id="top">
+    <article>
+      <header class="post-header">
+        <h1 class="post-title">Will LLM-based code2video replace video generation models?</h1>
+        <div class="post-meta">
+          <time datetime="2026-12-14">December 14, 2026</time>
+        </div>
+      </header>
+
+      <figure class="ride" id="ride" aria-labelledby="ride-title">
+        <div class="ride-panel">
+          <div class="ride-head">
+            <strong id="ride-title">Code2Video vs. Video Gen</strong>
+          </div>
+          <div class="screens">
+            <div class="screen">
+              <video playsinline muted preload="metadata" poster="code2video-assets/pelican-three.jpg" src="code2video-assets/pelican-three.mp4" aria-label="Code2Video: a pelican cycles along the coast"></video>
+              <button type="button" aria-label="Play or pause both films from the Code2Video view"><span class="film-label">Code2Video</span></button>
+            </div>
+            <div class="screen">
+              <video playsinline muted preload="metadata" poster="code2video-assets/pelican-h3.jpg" src="code2video-assets/pelican-h3.mp4" aria-label="Video Gen: a pelican cycles along the coast"></video>
+              <button type="button" aria-label="Play or pause both films from the Video Gen view"><span class="film-label">Video Gen</span></button>
+            </div>
+          </div>
+          <div class="ride-tools">
+            <button type="button" class="ride-play" title="Play or pause both films" aria-label="Play ride"></button>
+            <input type="range" min="0" max="480" step="1" value="0" aria-label="Ride timeline">
+            <output>0:00 / 0:20</output>
+          </div>
+          <div class="ride-meta">
+            <button type="button" data-frame="0">Before dawn</button>
+            <button type="button" data-frame="108">Sunrise</button>
+            <button type="button" data-frame="240">Noon</button>
+            <button type="button" data-frame="360">Sunset</button>
+            <button type="button" data-frame="463">Night</button>
+            <a href="#budget">Compare tokens ↓</a>
+          </div>
+          <div class="ride-message" role="status"></div>
+        </div>
+        <figcaption>
+          <blockquote>
+            <p>One pelican, one bicycle, twenty seconds from predawn to night.</p>
+            <p>I asked both models to keep the pelican pedaling steadily. GPT-6.3 Astra<sup class="cite"><a id="cite-3" href="#ref-3" role="doc-biblioref" aria-label="Reference 3, GPT-6.3 Astra" title="GPT-6.3 Astra">[3]</a></sup> wrote the animation code for the first film. MiniMax-H3<sup class="cite"><a id="cite-4" href="#ref-4" role="doc-biblioref" aria-label="Reference 4, MiniMax-H3" title="MiniMax-H3">[4]</a></sup> generated the second.</p>
+          </blockquote>
+        </figcaption>
+      </figure>
+
+      <div class="reading">
+      <nav class="chapters" aria-label="On this page"></nav>
+      <div class="post-content">
+      <p>Frontier LLMs such as MiniMax M4<sup class="cite"><a id="cite-1" href="#ref-1" role="doc-biblioref" aria-label="Reference 1, MiniMax M4" title="MiniMax M4">[1]</a></sup>, Claude Fable 5.2<sup class="cite"><a id="cite-2" href="#ref-2" role="doc-biblioref" aria-label="Reference 2, Claude Fable 5.2" title="Claude Fable 5.2">[2]</a></sup> and GPT-6.3 Astra<sup class="cite"><a id="cite-3-2" href="#ref-3" role="doc-biblioref" aria-label="Reference 3, GPT-6.3 Astra" title="GPT-6.3 Astra">[3]</a></sup> can create striking videos, 3D worlds and playable games by writing code, rendering previews and refining the scene with each pass. If an LLM can already do that, <strong>could it replace a video generation model?</strong></p>
+
+      <h2 id="code-as-the-canvas">Code2Video with LLMs</h2>
+      <h3 id="how-it-works">How it works</h3>
+      <p>LLMs make video by writing code and calling computer graphics tools. At its core, Code2Video is a form of <em>tool use</em>. Given a prompt, the LLM writes code for the objects, lights, camera and motion. It asks a renderer for a few frames, checks them against the prompt and revises the code. Once the preview looks right, it renders the full sequence.</p>
+      <div class="video-tools">
+        <ul>
+          <li><strong>Web graphics.</strong> <span class="tool-name">HTML<sup><a id="html-ref" href="#html-note" role="doc-noteref" aria-label="Footnote 1 about HTML">1</a></sup></span>, <span class="tool-name">SVG<sup><a id="svg-ref" href="#svg-note" role="doc-noteref" aria-label="Footnote 2 about SVG">2</a></sup></span> and <span class="tool-name">Canvas<sup><a id="canvas-ref" href="#canvas-note" role="doc-noteref" aria-label="Footnote 3 about Canvas">3</a></sup></span> animate text, charts and illustrations in the browser. <span class="tool-name">Three.js<sup><a id="threejs-ref" href="#threejs-note" role="doc-noteref" aria-label="Footnote 4 about Three.js">4</a></sup></span> adds real-time 3D. In the example below, you can drag the island to see the far side of the lighthouse.</li>
+          <li><strong>3D software and game engines.</strong> <span class="tool-name">Blender<sup><a id="blender-ref" href="#blender-note" role="doc-noteref" aria-label="Footnote 5 about Blender">5</a></sup></span> and <span class="tool-name">Unreal Engine<sup><a id="unreal-ref" href="#unreal-note" role="doc-noteref" aria-label="Footnote 6 about Unreal Engine">6</a></sup></span> give the LLM control over geometry, materials, lighting and physics, from a product close-up to a playable world. A world model such as Google DeepMind’s Genie<sup class="cite"><a id="cite-9" href="#ref-9" role="doc-biblioref" aria-label="Reference 9, Genie" title="Genie">[9]</a></sup> can generate new views as a player moves.</li>
+          <li><strong>Video tools.</strong> <span class="tool-name">Remotion<sup><a id="remotion-ref" href="#remotion-note" role="doc-noteref" aria-label="Footnote 7 about Remotion">7</a></sup></span> and <span class="tool-name">Manim<sup><a id="manim-ref" href="#manim-note" role="doc-noteref" aria-label="Footnote 8 about Manim">8</a></sup></span> let the LLM time a cut or a caption to a particular frame. <span class="tool-name">FFmpeg<sup><a id="ffmpeg-ref" href="#ffmpeg-note" role="doc-noteref" aria-label="Footnote 9 about FFmpeg">9</a></sup></span> can then combine the frames and soundtrack into one file.</li>
+        </ul>
+        <aside class="sidenotes" aria-label="Tool notes">
+          <div id="html-note" role="doc-footnote"><sup><a href="#html-ref" role="doc-backlink" aria-label="Back to footnote 1 in the text">1</a></sup> HTML structures a page and its elements.<sup class="cite"><a id="cite-5" href="#ref-5" role="doc-biblioref" aria-label="Reference 5, MDN Web Docs" title="MDN Web Docs">[5]</a></sup></div>
+          <div id="svg-note" role="doc-footnote"><sup><a href="#svg-ref" role="doc-backlink" aria-label="Back to footnote 2 in the text">2</a></sup> SVG describes shapes as vectors that stay sharp at any scale.<sup class="cite"><a id="cite-5-2" href="#ref-5" role="doc-biblioref" aria-label="Reference 5, MDN Web Docs" title="MDN Web Docs">[5]</a></sup></div>
+          <div id="canvas-note" role="doc-footnote"><sup><a href="#canvas-ref" role="doc-backlink" aria-label="Back to footnote 3 in the text">3</a></sup> Canvas lets JavaScript redraw an image one frame at a time.<sup class="cite"><a id="cite-5-3" href="#ref-5" role="doc-biblioref" aria-label="Reference 5, MDN Web Docs" title="MDN Web Docs">[5]</a></sup></div>
+          <div id="threejs-note" role="doc-footnote"><sup><a href="#threejs-ref" role="doc-backlink" aria-label="Back to footnote 4 in the text">4</a></sup> Three.js renders a 3D scene from a virtual camera in the browser.<sup class="cite"><a id="cite-6" href="#ref-6" role="doc-biblioref" aria-label="Reference 6, Three.js" title="Three.js">[6]</a></sup></div>
+          <div id="blender-note" role="doc-footnote"><sup><a href="#blender-ref" role="doc-backlink" aria-label="Back to footnote 5 in the text">5</a></sup> Blender lets Python scripts create objects and animate them.<sup class="cite"><a id="cite-7" href="#ref-7" role="doc-biblioref" aria-label="Reference 7, Blender" title="Blender">[7]</a></sup></div>
+          <div id="unreal-note" role="doc-footnote"><sup><a href="#unreal-ref" role="doc-backlink" aria-label="Back to footnote 6 in the text">6</a></sup> Unreal Engine uses Sequencer to time camera moves and cuts.<sup class="cite"><a id="cite-8" href="#ref-8" role="doc-biblioref" aria-label="Reference 8, Unreal Engine" title="Unreal Engine">[8]</a></sup></div>
+          <div id="remotion-note" role="doc-footnote"><sup><a href="#remotion-ref" role="doc-backlink" aria-label="Back to footnote 7 in the text">7</a></sup> Remotion turns React components into video frames.<sup class="cite"><a id="cite-10" href="#ref-10" role="doc-biblioref" aria-label="Reference 10, Remotion" title="Remotion">[10]</a></sup></div>
+          <div id="manim-note" role="doc-footnote"><sup><a href="#manim-ref" role="doc-backlink" aria-label="Back to footnote 8 in the text">8</a></sup> Manim animates equations and diagrams with Python.<sup class="cite"><a id="cite-11" href="#ref-11" role="doc-biblioref" aria-label="Reference 11, Manim" title="Manim">[11]</a></sup></div>
+          <div id="ffmpeg-note" role="doc-footnote"><sup><a href="#ffmpeg-ref" role="doc-backlink" aria-label="Back to footnote 9 in the text">9</a></sup> FFmpeg is a command-line tool for processing video and audio. At 24 frames per second, it can turn 480 numbered images into a 20-second clip.<sup class="cite"><a id="cite-12" href="#ref-12" role="doc-biblioref" aria-label="Reference 12, FFmpeg" title="FFmpeg">[12]</a></sup></div>
+        </aside>
+      </div>
+
+      <figure class="loop" id="loop" aria-label="The write, render, look, fix loop, with one worked example per technique">
+        <div class="loop-card">
+          <div class="loop-head">
+            <h4>The rendering loop</h4>
+            <div class="loop-tabs" role="group" aria-label="Technique"></div>
+          </div>
+          <div class="loop-stage"></div>
+          <div class="loop-callout">
+            <div class="lc-text"></div>
+            <div class="lc-side">
+              <div class="lc-frame">
+                <div class="lc-media"></div>
+                <div class="lc-marks" aria-hidden="true"></div>
+              </div>
+              <div class="lc-foot">
+                <span class="lc-tag"></span>
+                <button type="button" class="clip-toggle" hidden>Play clip</button>
+                <span class="lc-flip" role="group" aria-label="Version" hidden>
+                  <button type="button">Before</button>
+                  <button type="button">After</button>
+                </span>
+                <span class="lc-hint">Drag to rotate</span>
+              </div>
+            </div>
+          </div>
+          <div class="loop-player">
+            <button class="loop-toggle" type="button" aria-label="Play"></button>
+            <div class="transport">
+              <button class="prev" type="button" aria-label="Previous step"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+              <button class="next" type="button" aria-label="Next step"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+            <div class="loop-steps" role="group" aria-label="Step"></div>
+            <button class="loop-end" type="button">skip</button>
+          </div>
+        </div>
+        <figcaption><strong>Figure 1.</strong> Three examples built with GPT-6.3 Astra. Select <em>Fix &amp; retry</em> to compare each draft with the revised scene.</figcaption>
+        <noscript><p>Prompt → Write code → Run and render → Look at frames → fix what looks wrong and write again, or ship the film, 3D world or game.</p></noscript>
+      </figure>
+
+      <h3 id="where-it-shines">What makes this possible for LLMs?</h3>
+      <p><strong>The key is teaching the LLM to revise its code after it sees the result.</strong> Frontier labs have shared few details about how they teach this skill, so published studies offer the clearest view of the training process.</p>
+      <p><strong>Supervised fine-tuning (SFT).</strong> In CodingDINO<sup class="cite"><a id="cite-13" href="#ref-13" role="doc-biblioref" aria-label="Reference 13, CodingDINO" title="CodingDINO">[13]</a></sup>, a teacher model tries to recreate a reference scene using Python in Blender or JavaScript with Three.js. Each time it runs the code, it gets a rendered view or an error message. The researchers keep sessions whose final programs run and render successfully. At each turn, the student learns to predict the teacher’s next edit or tool call from the feedback so far.</p>
+      <p><strong>Reinforcement learning (RL).</strong> The student then tries several ways to recreate the same scene. CodingDINO scores each successful render against the reference for visual similarity and relative depth. Training favors the sequences of edits and tool calls that score highest for that scene.</p>
+      <p>3DCodeVerse<sup class="cite"><a id="cite-14" href="#ref-14" role="doc-biblioref" aria-label="Reference 14, 3DCodeVerse" title="3DCodeVerse">[14]</a></sup> also learns from execution and rendering feedback. Gao and colleagues used it to rank pairs of programs for direct preference optimization (DPO). After supervised fine-tuning and DPO, the share of Qwen3.8-27B scripts that ran successfully rose from 74.8% to 93.2% on Blender tasks and from 72.5% to 92.5% on Three.js tasks.</p>
+      <figure class="loop" aria-label="CodingDINO training diagram">
+        <a href="code2video-assets/codingdino-method.png" target="_blank" rel="noopener" title="Open the full-size diagram in a new tab" style="display: block; cursor: zoom-in">
+          <img src="code2video-assets/codingdino-method.png" width="2044" height="820" loading="lazy" style="display: block; width: 100%; height: auto" alt="CodingDINO revises SVG, Blender and Three.js code after inspecting renders. During reinforcement learning, it compares several attempts against the same visual target.">
+        </a>
+        <figcaption><strong>CodingDINO.</strong> The left panel shows how the LLM revises a scene. The right shows how the model scores each attempt against a reference image. From Yu et al., Figure 2<sup class="cite"><a id="cite-13-2" href="#ref-13" role="doc-biblioref" aria-label="Reference 13, CodingDINO" title="CodingDINO">[13]</a></sup>.</figcaption>
+      </figure>
+
+      <h2 id="pixels-from-noise">Video Generation Models</h2>
+      <h3 id="the-pipeline">How it works</h3>
+      <p>Video generation models learn a probability distribution over videos. Each training clip is a sample from that distribution. With flow matching<sup class="cite"><a id="cite-15" href="#ref-15" role="doc-biblioref" aria-label="Reference 15, Flow Matching for Generative Modeling" title="Flow Matching for Generative Modeling">[15]</a></sup>, the network learns a velocity field that gradually transforms random noise into a sample from that distribution. In practice, this happens in a compressed space. A video VAE compresses the clip in space and time into a small grid of numbers called latents. Condition encoders turn text, images, video and audio into conditioning tokens <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span>. A diffusion transformer (DiT) learns to turn noise into video latents under that condition. At the end, the VAE decodes the latents back into pixels.</p>
+      <p><strong>Training.</strong> Take the latent of a real video, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span>, and a sample of pure Gaussian noise, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_0</annotation></semantics></math></span>. Pick a time <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> between 0 and 1 and mix the two on a straight line:</p>
+      <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><mi>t</mi><mtext> </mtext><msub><mi>x</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>x</mi><mn>0</mn></msub><mo>∼</mo><mi mathvariant="script">N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>I</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_t = (1 - t)\,x_0 + t\,x_1, \qquad x_0 \sim \mathcal{N}(0, I)</annotation></semantics></math></span></div>
+      <p>A point moving along this line has a constant velocity, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_1 - x_0</annotation></semantics></math></span>. The network <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>θ</mi></msub></mrow><annotation encoding="application/x-tex">v_\theta</annotation></semantics></math></span> sees the mixed latent, the time and the text, and is trained to predict that velocity:</p>
+      <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="script">L</mi><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mrow><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mn>0</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>c</mi></mrow></msub><mtext> </mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∥</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo><mo>−</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∥</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mathcal{L}(\theta) = \mathbb{E}_{t,\,x_0,\,x_1,\,c}\,\big\| v_\theta(x_t, t, c) - (x_1 - x_0) \big\|^2</annotation></semantics></math></span></div>
+      <p><strong>Inference.</strong> Users supply conditions such as a text prompt or a reference image. These often leave details like timing and camera movement open. <strong>A Prompt Enhancement (PE) module</strong> uses a large language model (LLM) to fill in those details and turn the request into precise shot directions. The enhanced prompt then goes through the condition encoder to give <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span>. Sampling starts from fresh noise <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_0</annotation></semantics></math></span> and follows the learned velocity from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math></span> to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t = 1</annotation></semantics></math></span>. Formally this solves an ordinary differential equation:</p>
+      <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>x</mi><mi>t</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\frac{dx_t}{dt} = v_\theta(x_t, t, c)</annotation></semantics></math></span></div>
+      <p>In practice the model takes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> small steps of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mn>1</mn><mi mathvariant="normal">/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">\Delta t = 1/N</annotation></semantics></math></span>:</p>
+      <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>⋅</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_{t + \Delta t} = x_t + \Delta t \cdot v_\theta(x_t, t, c)</annotation></semantics></math></span></div>
+      <p>The final <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span> is decoded by the VAE into the video. To make the result follow the prompt more closely, each step usually runs the network twice, with and without the text, and pushes the velocity toward the text version by a guidance weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span>:</p>
+      <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>v</mi><mo>~</mo></mover><mo>=</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo>+</mo><mi>w</mi><mtext> </mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi>c</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\tilde{v} = v_\theta(x_t, t, \varnothing) + w\,\big( v_\theta(x_t, t, c) - v_\theta(x_t, t, \varnothing) \big)</annotation></semantics></math></span></div>
+      <p>Papers differ on which end of the line is called noise; the idea is the same.</p>
+
+      <figure class="loop fm" id="fm" aria-labelledby="fm-title">
+        <div class="loop-card">
+          <div class="loop-head">
+            <h4 id="fm-title">Flow Matching Train</h4>
+            <div class="loop-tabs" role="group" aria-label="Phase"></div>
+          </div>
+          <div class="loop-stage"></div>
+          <div class="loop-callout">
+            <div class="lc-text"></div>
+            <div class="latent">
+              <div class="latent-preview">
+                <img src="code2video-assets/pelican-h3.jpg" width="264" height="176" alt="A frame of the pelican on its bicycle">
+                <canvas width="264" height="176" aria-hidden="true"></canvas>
+                <svg class="fm-preview" viewBox="0 0 186 126" role="img" aria-label="Latent grid at the selected time"></svg>
+              </div>
+              <div class="fm-ctl"></div>
+            </div>
+          </div>
+          <div class="loop-player">
+            <button class="loop-toggle" type="button" aria-label="Play"></button>
+            <div class="transport">
+              <button class="prev" type="button" aria-label="Previous step"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+              <button class="next" type="button" aria-label="Next step"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+            <div class="loop-steps" role="group" aria-label="Step"></div>
+            <button class="loop-end" type="button">skip</button>
+          </div>
+        </div>
+        <figcaption><strong>Figure 2.</strong> The grids represent video latents. The noise blend illustrates the process using a frame from the H3 ride above. The intermediate images are a simulation.</figcaption>
+      </figure>
+
+      <h3 id="pixels-shines-breaks">Why prompt enhancement matters</h3>
+      <p>The prompt enhancement (PE) model is a large language model with a specific translation task. It takes a user’s instructions and rewrites them in the style of the captions the video model saw during training.</p>
+      <figure class="loop pe-demo" id="pe-demo" aria-labelledby="pe-title">
+        <div class="loop-card">
+          <div class="loop-head">
+            <h4 id="pe-title">Change one detail</h4>
+            <div class="loop-tabs" role="group" aria-label="Prompt examples">
+              <button type="button" aria-pressed="true">Timing</button>
+              <button type="button" aria-pressed="false">Camera</button>
+              <button type="button" aria-pressed="false">Sound</button>
+            </div>
+          </div>
+          <div class="pe-line">
+            <small id="pe-input-label">Before PE</small>
+            <div id="pe-request"><span id="pe-brief"></span><select aria-label="Change the highlighted phrase"></select>.</div>
+          </div>
+          <div class="pe-line">
+            <small>After PE</small>
+            <div aria-live="polite" aria-atomic="true">
+              <div id="pe-output">
+                <div class="pe-field"><code>integrated_multimodal_description:</code><span></span></div>
+                <div class="pe-field"><code>overall_soundscape:</code><span></span></div>
+                <div class="pe-field"><code>non_diegetic_music:</code>N/A</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <span id="pe-source">Change the blue phrase to see which cues change together. These examples use the H3 prompt format<sup class="cite"><a id="cite-4-2" href="#ref-4" role="doc-biblioref" aria-label="Reference 4, MiniMax-H3" title="MiniMax-H3">[4]</a></sup>. See the original prompts<sup class="cite"><a id="cite-16" href="#ref-16" role="doc-biblioref" aria-label="Reference 16, Pelican ride materials" title="Pelican ride materials">[16]</a></sup> for the two clips.</span>
+        </figcaption>
+      </figure>
+
+      <section class="pe-prompts" aria-labelledby="pe-prompts-title">
+        <h4 id="pe-prompts-title">Full MiniMax-H3 prompts</h4>
+        <details>
+          <summary>The ride from dawn to noon<small>Film · 10 s · Text to video</small></summary>
+          <p class="pe-intent">Show half a day in ten seconds. Keep the pelican riding at a normal pace.</p>
+          <pre>integrated_multimodal_description: [Shot 1] A single unbroken ten-second photorealistic wildlife tracking shot, a whimsical scene filmed as if it were real. Full-body side profile of one adult American white pelican riding a turquoise bicycle from left to right along an empty coastal cycle path. White layered plumage, a long heavy orange bill with a golden throat pouch, orange webbed feet, a dark eye and black flight feathers. The bird sits upright on the worn brown saddle, both folded wing tips resting forward on the handlebars. Its two webbed feet press the two opposing pedals in alternating circles, continuously driving the spinning wheels. Both tires stay in contact with the road. The camera travels alongside at exactly the bird's speed, keeping the whole bird and both wheels in frame, with a small margin of road underneath. The background glides left. A low wooden fence, windblown grasses, a shimmering ocean and distant headlands. At 00:00 the seaside is dark indigo before dawn, a round bicycle headlamp glows on the road. While the bird pedals at normal speed, the sky changes in a smooth accelerated time lapse. By 00:03.000 the horizon is rose pink. At 00:05.000 the sun rises out of the sea and streaks of amber light sweep across the white feathers. By 00:09.500 the sky is clear blue in bright midday sunlight and the water is deep turquoise. The pelican keeps pedaling steadily to the right, its bill pointing forward.
+
+overall_soundscape: Soft surf, the gentle whirr of the chain, tires rolling on pavement and a faint coastal breeze.
+
+non_diegetic_music: None.</pre>
+          <p class="pe-note"><strong>Two clocks.</strong> The timestamps belong to the sky. The feet keep moving in alternating circles, and the camera matches the bicycle’s speed. Applying the time lapse to the whole shot would speed up all three.</p>
+        </details>
+        <details>
+          <summary>The ride from noon to night<small>Film · 10 s · Image to video</small></summary>
+          <p class="pe-intent">Continue from the noon frame. Let the sun set and the headlight come on.</p>
+          <pre>For the target video, at 0.00 seconds into the target video, &lt;Picture 1&gt; (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] Continue this single photorealistic side-tracking shot without a cut. The same large white pelican with its long orange bill rides the same turquoise bicycle to the right along the coastal path. The camera continues moving parallel at matching speed, holding the whole bird and both wheels in exactly the same composition. The pelican stays seated on the saddle, wing tips forward, orange webbed feet pedaling continuously in opposing circles, wheels turning on the road. Its white feathers flutter gently and its head bobs with the rhythm of each turn. The coastal grass, wooden rail and ocean slip past to the left. A smooth time lapse takes the daylight all the way to night while the bird moves at normal speed. At 00:02.000 the light turns honey gold, long shadows falling behind the bicycle. At 00:04.500 the setting sun meets the sea, the clouds glowing vermilion. At 00:06.000 the sun disappears below the horizon, and the blue shadows deepen into violet dusk. The bicycle headlight comes on and casts a warm moving pool of light on the pavement. By 00:08.000 it is fully dark, with a deep navy starry sky, distant golden lights along the coast and cool moonlight outlining the white bird against the dark water. The pelican rides on through the night until the final frame.
+
+overall_soundscape: Steady chain whirr and rolling tires over quiet waves, joined by faint crickets at dusk.
+
+non_diegetic_music: None.</pre>
+          <p class="pe-note"><strong>What carries over.</strong> Picture 1 is the last frame of the first clip. The opening instruction fixes the starting image. The timestamps restart at zero. The sunset cue at 4.5 seconds belongs to the second clip. The image alone leaves the pedaling speed ambiguous.</p>
+        </details>
+        <details>
+          <summary>The station clock<small>Example · 8 s · Text to video</small></summary>
+          <p class="pe-intent">Show a clock reading 06:10. Cut to the conductor saying “We leave at six fifteen.” Let the bell ring after she finishes.</p>
+          <pre>integrated_multimodal_description: [Shot 1] Live-action. A static close-up frames a digital clock above a railway platform. The amber display reads "06:10" throughout the shot. A passenger train stands still in soft focus behind it. [Shot 2] At 00:03.000, the camera cuts to a medium shot of a conductor in a navy jacket beside an open carriage door. The conductor, a middle-aged woman with a clear, low voice (S1), looks toward the waiting passengers and says, &lt;d&gt;[English] We leave at six fifteen.&lt;/d&gt; She closes her mouth and raises a small brass bell. At 00:06.500 she flicks her wrist once. The bell rings and the note decays over the last second.
+
+overall_soundscape: A low electrical hum and distant footsteps continue across the cut. A single bright bell tone rings out after a brief pause in the platform noise.
+
+non_diegetic_music: N/A</pre>
+          <p class="pe-note"><strong>Text and speech.</strong> The display gives the current time. The conductor announces the departure time. Quotation marks identify the digits on screen, while the speaker ID and dialogue tags reserve the sentence for her voice. The bell has its own cue.</p>
+        </details>
+        <details>
+          <summary>Two suitcases<small>Example · 10 s · Text to video</small></summary>
+          <p class="pe-intent">A red suitcase and a blue one arrive together. A passenger takes the red one. Follow the blue one in a single shot.</p>
+          <pre>integrated_multimodal_description: [Shot 1] Live-action, one continuous shot in a baggage hall under cool fluorescent light. A medium-wide view shows a blue hard-shell suitcase with a white luggage tag on the left and a red canvas suitcase with a black strap on the right. The carousel carries both to the right. The camera tracks right at belt speed with the blue case centered. At 00:03.000 a passenger in a yellow coat reaches down from the far side of the belt and grips the red case by its strap. At 00:05.000 the red case lifts clear of the belt and disappears over the far edge. The blue case stays flat on the belt. Its white tag flaps as the belt rounds a bend. The camera follows the blue case around the bend until the shot ends.
+
+overall_soundscape: A motor drones beneath the regular clatter of belt panels. The strap buckle taps the red case twice as it lifts. The clatter continues at the same pace.
+
+non_diegetic_music: N/A</pre>
+          <p class="pe-note"><strong>Object identity.</strong> The passenger and the camera have different targets. Repeating the color and the distinguishing feature at each action keeps those roles clear even after one case leaves the frame.</p>
+        </details>
+        <details>
+          <summary>The last beat<small>Example · 8 s · Text to video</small></summary>
+          <p class="pe-intent">A drummer hits a drum twice, then stops just short on the third beat. Keep the backing track going.</p>
+          <pre>integrated_multimodal_description: [Shot 1] Live-action. A locked side view frames a felt mallet above a white drumhead in a warm rehearsal room. The drummer’s hand is visible at the left edge. At 00:02.000 the mallet strikes the center of the skin with a low thump and rebounds. At 00:04.000 it strikes the same spot with a second thump. At 00:06.000 the hand brings the mallet down at the same speed but stops it two centimeters above the drumhead. A narrow strip of light remains visible between felt and skin. The mallet holds there until the end.
+
+overall_soundscape: Two short drum impacts resonate in the room. Only quiet room tone and a faint sleeve rustle remain when the mallet stops above the drum.
+
+non_diegetic_music: A soft plucked bass plays one even note per second at a constant volume throughout all eight seconds, including the missed strike.</pre>
+          <p class="pe-note"><strong>Two sound sources.</strong> The gap above the drumhead makes the missed beat visible. The room recording contains only two impacts, while the separate music instruction keeps the bass playing through the third beat.</p>
+        </details>
+      </section>
+
+      <p><strong>PE is the bridge between what the user means and what the video model sees.</strong> Users describe a scene in their own words. A DiT trained on dense, consistently phrased captions can struggle to follow the same instructions in casual language. PE preserves the user’s intent while rewriting the prompt to match the captions in the model’s training domain.</p>
+      <p><strong>PE gives users finer control over the DiT.</strong> An LLM can specify when the sun rises, how the camera follows the bicycle and which sounds carry across a cut. The LLM plays a central role in both workflows. Code2Video calls for a model that can write and debug a program. Prompt enhancement calls for one that can plan a shot and describe it in terms the video model understands.</p>
+      <p><strong>PE can learn from the videos it produces.</strong> One approach is to keep the DiT fixed, generate a clip for each candidate rewrite and train the rewriter using scores for visual quality, motion and alignment with the original request. StoryEval tests whether events happen in the right order. In one published comparison, training on video scores raised the StoryEval score from 75.58 to 76.46. Adding Agentic PE at inference brought it to 77.72. The agent resolves contradictions in the story and retrieves five example captions before the final rewrite.<sup class="cite"><a id="cite-17" href="#ref-17" role="doc-biblioref" aria-label="Reference 17, prompt enhancement and StoryEval results" title="prompt enhancement and StoryEval results">[17]</a></sup></p>
+
+      <h2 id="economics">Token Consumption</h2>
+      <p>Which approach takes longer, and which uses more tokens? Let’s do the math for the twenty-second ride.</p>
+
+      <p><strong>Code2Video.</strong> Each pass through the rendering loop can trigger several LLM calls. For each of the <em>R</em> calls, I count the input <em>I</em> (instructions, history, code and any preview frames) and the output <em>O</em> (edits and tool calls).</p>
+      <div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+        <msub><mi>N</mi><mtext>LLM</mtext></msub><mo>=</mo>
+        <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>R</mi></munderover>
+        <mrow><mo>(</mo><msub><mi>I</mi><mi>i</mi></msub><mo>+</mo><msub><mi>O</mi><mi>i</mi></msub><mo>)</mo></mrow>
+      </math></div>
+      <p>My three recorded GPT-6.3 Astra calls used 632,063 input tokens and 9,154 output tokens, or <strong>641,217 tokens</strong> in all. The long conversation accounts for most of that number. Of the input tokens, 631,296 were cached. A short edit can still carry a lot of context. Once the program was ready, rendering all 480 frames took no more LLM calls.</p>
+
+      <p><strong>Video Gen.</strong> For a fixed model, resolution, frame rate and clip length, the video grid is the same size whether the pelican sits still or pedals furiously. In the H3 runtime I used, each temporal slice has one position per 32 × 32 pixels. At 24 fps, a clip of <em>s</em> seconds has <em>T</em>(<em>s</em>) slices after frame alignment.</p>
+      <div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+        <mi>T</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><mn>5</mn>
+        <mo>⌈</mo><mfrac><mrow><mn>24</mn><mi>s</mi><mo>−</mo><mn>5</mn></mrow><mn>17</mn></mfrac><mo>⌉</mo><mo>+</mo><mn>2</mn>
+      </math></div>
+      <div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+        <msub><mi>N</mi><mtext>video</mtext></msub><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo>
+        <mi>T</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>×</mo><mfrac><mn>1344</mn><mn>32</mn></mfrac><mo>×</mo><mfrac><mn>768</mn><mn>32</mn></mfrac>
+      </math></div>
+      <p>Each ten-second clip has 72 × 42 × 24 = 72,576 target positions, an average of <strong>7,257.6 per second</strong>. The ceiling rounds up to the next frame group, so the average can shift with clip length. The two clips plus one noon reference frame give 2 × 72,576 + 1,008 = <strong>146,160 visual positions</strong>. H3 revisits them at each of 50 denoising steps. The two prompts add 733 text tokens in H3’s tokenizer.</p>
+      <p>For one comparison with identical units, I counted both final text files using tiktoken<sup class="cite"><a id="cite-18" href="#ref-18" role="doc-biblioref" aria-label="Reference 18, tiktoken" title="tiktoken">[18]</a></sup>. The program needs <strong>7,767 tokens</strong> to describe the scene and how it moves. The prompts use <strong>699</strong> and leave the model to supply much of that detail from training.</p>
+
+      <figure class="loop ledger" id="budget" aria-labelledby="budget-title">
+        <div class="loop-card">
+          <div class="loop-head take-head">
+            <h4 id="budget-title">Counting a 20-second ride</h4>
+            <div class="take-switch" role="group" aria-label="Counting method">
+              <button type="button" aria-pressed="true">Model counts</button>
+              <button type="button" aria-pressed="false">Text files</button>
+            </div>
+          </div>
+          <div class="counter-grid" aria-live="polite" aria-atomic="true">
+            <section>
+              <h5>Code2Video <span>GPT-6.3 Astra</span></h5>
+              <strong>641,217</strong><small>Input + output tokens · 3 calls</small>
+              <div class="track" hidden aria-hidden="true"><i></i></div>
+            </section>
+            <section>
+              <h5>Video Gen <span>MiniMax-H3</span></h5>
+              <strong>146,160</strong><small>Visual positions · 2 × 10 s</small>
+              <div class="track" hidden aria-hidden="true"><i></i></div>
+            </section>
+          </div>
+          <div class="native-counts">
+            <details>
+              <summary>Code2Video · Three calls</summary>
+              <table>
+                <thead><tr><th scope="col">Scene edit</th><th scope="col">Input</th><th scope="col">Cached</th><th scope="col">Output</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Bird and bicycle</th><td>202,163</td><td>201,856</td><td>4,292</td></tr>
+                  <tr><th scope="row">Coast and lighting</th><td>208,402</td><td>208,128</td><td>3,545</td></tr>
+                  <tr><th scope="row">Revisions</th><td>221,498</td><td>221,312</td><td>1,317</td></tr>
+                </tbody>
+                <tfoot><tr><th scope="row">Total</th><td>632,063</td><td>631,296</td><td>9,154</td></tr></tfoot>
+              </table>
+              <p class="formula">632,063 input + 9,154 output = <b>641,217 tokens</b></p>
+              <p>Input includes cached tokens. The count covers the three recorded coding calls and excludes setup, previews and rendering.</p>
+            </details>
+            <details>
+              <summary>Video Gen · Two ten-second shots</summary>
+              <div class="take-switch clip-choice" role="group" aria-label="H3 segment">
+                <button type="button" aria-pressed="true">Full ride</button>
+                <button type="button" aria-pressed="false">0–10 s</button>
+                <button type="button" aria-pressed="false">10–20 s</button>
+              </div>
+              <div aria-live="polite">
+                <p class="formula" id="h3-grid"></p>
+                <p id="h3-ref"></p>
+                <p id="h3-steps"></p>
+              </div>
+            </details>
+            <details>
+              <summary>Run settings</summary>
+              <p>H3 base · 1344 × 768 · 24 fps · 50 steps · seeds 63491 and 63492. The two successful calls took 1,031.6 s and 942.6 s on one GPU.</p>
+              <p>H3 rounds 240 frames up to 243 per shot. The final cut uses 240 from each. Code2Video rendered 480 frames at 1920 × 1080. The script<sup class="cite"><a id="cite-16-3" href="#ref-16" role="doc-biblioref" aria-label="Reference 16, Pelican ride materials" title="Pelican ride materials">[16]</a></sup> lists audio, conditioning and discarded runs separately.</p>
+            </details>
+          </div>
+          <div class="file-counts" hidden>
+            <p class="formula">Program · 7,767 tokens<br>Prompts · 347 + 352 = 699 tokens</p>
+            <p>Both files use <code>o200k_base</code>. This counts the final text only.</p>
+          </div>
+          <div class="files">
+            <a href="code2video-assets/pelican.html" target="_blank" rel="noopener">Live scene ↗</a>
+            <a href="code2video-assets/pelican.js" download>Source ↓</a>
+            <a href="code2video-assets/pelican-h3.txt" target="_blank" rel="noopener">Prompts ↗</a>
+            <a href="code2video-assets/pelican-counts.py" download>Counting script ↓</a>
+            <a href="#ride">Watch again ↑</a>
+          </div>
+        </div>
+        <figcaption id="budget-caption">H3 generates up to 15 seconds per request<sup class="cite"><a id="cite-4-3" href="#ref-4" role="doc-biblioref" aria-label="Reference 4, MiniMax-H3" title="MiniMax-H3">[4]</a></sup>. I split the ride at noon and used the last frame of the first shot to start the second.</figcaption>
+      </figure>
+
+      <h3 id="revisions">Token cost of an edit</h3>
+      <p>Make the bicycle blue for the entire ride. In the program, one color controls the frame, fork and fenders. In the H3 workflow, both shots need a new pass.</p>
+
+      <figure class="loop paint-demo" id="paint-demo" aria-labelledby="paint-title">
+        <div class="loop-card">
+          <div class="loop-head">
+            <h4 id="paint-title">Make the bicycle blue</h4>
+            <div class="swatches" role="group" aria-label="Bicycle color">
+              <button type="button" aria-label="Original teal" title="Original teal" aria-pressed="false" style="--chip:#0d9796"></button>
+              <button type="button" aria-label="Blue" title="Blue" aria-pressed="true" style="--chip:#245bff"></button>
+              <button type="button" aria-label="Red" title="Red" aria-pressed="false" style="--chip:#df493d"></button>
+              <button type="button" aria-label="Yellow" title="Yellow" aria-pressed="false" style="--chip:#f3b622"></button>
+            </div>
+          </div>
+          <svg class="bike" viewBox="0 0 370 204" role="img" aria-label="Bicycle with a blue frame">
+            <defs>
+              <path id="bike-spoke" d="M-3-51 3 51"/>
+              <g id="bike-wheel">
+                <g stroke="#a9aeae" stroke-width=".67"><use href="#bike-spoke" transform="rotate(0)"/><use href="#bike-spoke" transform="rotate(11.25)"/><use href="#bike-spoke" transform="rotate(22.5)"/><use href="#bike-spoke" transform="rotate(33.75)"/><use href="#bike-spoke" transform="rotate(45)"/><use href="#bike-spoke" transform="rotate(56.25)"/><use href="#bike-spoke" transform="rotate(67.5)"/><use href="#bike-spoke" transform="rotate(78.75)"/><use href="#bike-spoke" transform="rotate(90)"/><use href="#bike-spoke" transform="rotate(101.25)"/><use href="#bike-spoke" transform="rotate(112.5)"/><use href="#bike-spoke" transform="rotate(123.75)"/><use href="#bike-spoke" transform="rotate(135)"/><use href="#bike-spoke" transform="rotate(146.25)"/><use href="#bike-spoke" transform="rotate(157.5)"/><use href="#bike-spoke" transform="rotate(168.75)"/></g>
+                <circle r="56" stroke="#2a2c2e" stroke-width="7" fill="none"/>
+                <circle r="53.5" stroke="#d9b780" stroke-width="3.2" fill="none"/>
+                <circle r="51" stroke="#838789" stroke-width="1.2" fill="none"/>
+                <path d="M0-51v5" stroke="#303132" stroke-width="1.8"/>
+                <circle r="6.5" fill="#6b737a"/><circle r="4" fill="#e4b261"/>
+              </g>
+              <path id="paint-tubes" d="M78 126 148 49 258 49 266 76 174 136 148 49 145 39 M78 126 174 136 M258 49 255 39 M266 76Q279 123 292 126"/>
+            </defs>
+            <ellipse cx="185" cy="186" rx="173" ry="3.5" fill="#28251f" opacity=".075"/>
+            <g stroke-linecap="round" stroke-linejoin="round">
+              <use href="#bike-wheel" x="78" y="126"/><use href="#bike-wheel" x="292" y="126"/>
+              <g fill="none">
+                <path d="M78 126 18 105M78 126 29 85M292 126 348 97" stroke="#7c8488" stroke-width="1.2"/>
+                <path d="M16 110A64 64 0 0 1 131 90M249 78A64 64 0 0 1 353 107" stroke="currentColor" stroke-width="3"/>
+                <path d="M143 29 150 54M256 42 250 20 271 13" stroke="#6f787d" stroke-width="5"/>
+                <path d="M144 29 149 49M257 42 251 21" stroke="#ced4d8" stroke-width="1.6"/>
+                <path d="M266 13H242Q232 13 224 22" stroke="#353637" stroke-width="4.2"/>
+                <path d="M238 15 223 22" stroke="#865033" stroke-width="6.6"/>
+                <path d="M237 14 224 20" stroke="#cb9766" stroke-width="1.5"/>
+                <path d="M229 25C287 12 290 60 261 65M234 27C211 50 197 46 149 47L85 115" stroke="#414548" stroke-width="1.4"/>
+                <path d="M190 106 174 136" stroke="#444" stroke-width="4"/>
+                <path d="M182 106H198" stroke="#29292b" stroke-width="5"/>
+                <use href="#paint-tubes" stroke="#1f2527" stroke-width="7.2"/>
+                <use href="#paint-tubes" stroke="currentColor" stroke-width="6.1"/>
+                <use href="#paint-tubes" transform="translate(.1 -1.4)" stroke="white" stroke-opacity=".36" stroke-width="1.3"/>
+                <path d="m255 41 2 6m6 22 2 6M149 54l1 4" stroke="#dca95d" stroke-width="7.5" stroke-linecap="butt"/>
+                <path d="M79 118 175 116a20 20 0 1 1-5 40L76 134a8 8 0 0 1 3-16Z" stroke="#343638" stroke-width="2.2"/>
+              </g>
+              <path d="M123 25Q140 24 151 29L165 30Q173 30 172 34L143 36Q124 37 123 25Z" fill="#77452f"/>
+              <path d="M125 26Q140 25 149 29L168 32" stroke="#c58d60" stroke-width="1.8" fill="none"/>
+              <path d="M267 56h14v-7l-14 3Z" fill="#42484a"/><path d="M281 49v7" stroke="#e2ac4c" stroke-width="3"/>
+              <path d="M20 97 17 104" stroke="#bd4939" stroke-width="4"/>
+              <circle cx="174" cy="136" r="18" stroke="#42484a" stroke-width="4" fill="#f1f0e9"/>
+              <circle cx="174" cy="136" r="12" stroke="#74797b" stroke-width="7" stroke-dasharray="2 10.566" fill="#34383a"/>
+              <path d="M174 136 158 166" stroke="#9da6ac" stroke-width="5"/>
+              <path d="M149 166H167" stroke="#27282a" stroke-width="5"/>
+              <g fill="#ddd" stroke="#505458" stroke-width="1.4"><circle cx="174" cy="136" r="4"/><circle cx="292" cy="126" r="3.5"/><circle cx="78" cy="126" r="3.5"/></g>
+            </g>
+          </svg>
+          <div class="paint-change"><code>0x0d9796</code><span aria-hidden="true">→</span><code id="paint-literal">0x245bff</code></div>
+          <div class="repaint-controls">
+            <span>Code sent to the LLM</span>
+            <div class="take-switch" role="group" aria-label="Code sent to the LLM">
+              <button type="button" aria-pressed="true">One line</button>
+              <button type="button" aria-pressed="false">Full file</button>
+              <button type="button" aria-pressed="false">By hand</button>
+            </div>
+          </div>
+          <div class="counter-grid" aria-live="polite" aria-atomic="true">
+            <section><h5>Code2Video</h5><strong>51</strong><small>Text tokens · 46 in + 5 out</small></section>
+            <section><h5>Video Gen</h5><strong>146,160</strong><small>Visual positions · 2 × 10 s</small></section>
+          </div>
+          <details>
+            <summary>How the edit is counted</summary>
+            <div id="paint-example">
+              <p>Input</p>
+              <pre id="paint-input"></pre>
+              <p id="paint-output"></p>
+            </div>
+            <p id="paint-explain"></p>
+            <p id="paint-video"></p>
+          </details>
+        </div>
+        <figcaption>Illustrative edit. The text count uses o200k_base<sup class="cite"><a id="cite-16-4" href="#ref-16" role="doc-biblioref" aria-label="Reference 16, Pelican ride materials" title="Pelican ride materials">[16]</a></sup> on the exact input and reply. The H3 estimate assumes a full rerun at the original settings.</figcaption>
+      </figure>
+
+      <h3 id="discussion">A Few Takeaways</h3>
+      <p><strong>The first shot.</strong> For a single photorealistic shot, I’d expect a video generation model to cost less today. In the prompt, a few words describe sunlight sweeping across white feathers. In code, I had to build the wing, choose a material and move the light. I didn’t measure the full cost of either film. Token counts and model sizes alone can’t tell me which was cheaper.<sup><a class="scale-ref" id="scale-ref" href="#scale-note" role="doc-noteref" aria-label="Model size comparison">10</a></sup></p>
+      <p><strong>More detail.</strong> One loop<sup class="cite"><a id="cite-16-2" href="#ref-16" role="doc-biblioref" aria-label="Reference 16, Pelican ride materials" title="Pelican ride materials">[16]</a></sup> places 672 feathers on the pelican’s wings. Doubling that count would barely change the length of the program, but it would give the renderer twice as many feathers to draw. A video generation model with a fixed grid processes the same number of visual positions either way. How much detail survives in motion is a separate question.</p>
+      <p><strong>The next edit.</strong> To turn the bicycle blue, I can change one value and render the same ride again. If I regenerate both shots with a video generation model, I have to check more than the color. Did the bird keep its rhythm? Did the sun set at the same moment? For a color change alone, I’d try tracking the bike frame and recoloring it in the original footage first.</p>
+      <aside class="scale-note" id="scale-note" role="doc-footnote"><a href="#scale-ref" aria-label="Back to the cost takeaways">10.</a> For scale, MAGI-2<sup class="cite"><a id="cite-19" href="#ref-19" role="doc-biblioref" aria-label="Reference 19, MAGI-2" title="MAGI-2">[19]</a></sup> has 480B parameters, about 28B active per token. MiniMax M4<sup class="cite"><a id="cite-1-2" href="#ref-1" role="doc-biblioref" aria-label="Reference 1, MiniMax M4" title="MiniMax M4">[1]</a></sup> has 2.74T, with 66B active. Neither model made these films.</aside>
+
+      <h2 id="replacement">So, Will It Replace?</h2>
+      <p id="limitations"><strong>No. Code2Video and video generation models will make each other better.</strong> Consider one edit to the <a href="#ride" data-jump="360">pelican ride</a>. <em>“Delay sunset by two seconds. Keep the pelican pedaling at the same pace.”</em></p>
+
+      <h3 id="feedback">Video generation models can be useful tools for LLMs</h3>
+      <p>In Code2Video, an LLM can call Blender to render a scene or a diffusion transformer (DiT) to generate a draft. The hard part is deciding what to reward. Slowing the whole clip delays sunset but slows the pedals too. A useful score checks both sunset time and pedal speed.</p>
+      <p>The LLM could propose several rewrites and have the video model generate a clip for each. A policy gradient update can use the clips’ relative scores to reward rewrites that get both details right, while keeping the video model fixed.<sup class="cite"><a id="cite-17-2" href="#ref-17" role="doc-biblioref" aria-label="Reference 17, using video scores to train a prompt rewriter" title="using video scores to train a prompt rewriter">[17]</a></sup></p>
+
+      <h3 id="planning">Code2Video can make LLMs better prompt enhancers</h3>
+      <p>Prompt enhancement (PE) could give the video model a rough animation alongside the text. The LLM writes a prompt in the style of the captions used in training, then writes code to animate three dots. One traces the sun’s new path. Two follow the original pedal motion.</p>
+      <p>For a shot that circles the bicycle, the LLM could animate a camera moving around a simple 3D model. The video generator could use that clip and a reference image to follow the camera path. It might also copy mistakes in the shape of the bicycle.<sup class="cite"><a id="cite-20" href="#ref-20" role="doc-biblioref" aria-label="Reference 20, guiding camera movement with a 3D render" title="guiding camera movement with a 3D render">[20]</a></sup></p>
+
+      <h3 id="editing-data">Code2Video can supply high-quality data for precise video edits</h3>
+      <p>A camera can’t film the exact same ride under two sunsets. A program can render both. Paired with the instruction, these clips show the model exactly what to change. The shadows shift with the sun. The pedals keep time.</p>
+      <p>Lee and colleagues<sup class="cite"><a id="cite-21" href="#ref-21" role="doc-biblioref" aria-label="Reference 21, Generative Video Motion Editing with 3D Point Tracks" title="Generative Video Motion Editing with 3D Point Tracks">[21]</a></sup> used paired Blender renders to teach a model to edit camera and object motion. An LLM could write scripts to generate such training pairs across thousands of scenes.</p>
+
+      <h3 id="outlook">Looking ahead</h3>
+      <p id="bitter-lesson"><strong>LLMs and video models will advance fastest by learning from each other.</strong> The idea draws on scaling laws<sup class="cite"><a id="cite-22" href="#ref-22" role="doc-biblioref" aria-label="Reference 22, Scaling Laws for Neural Language Models" title="Scaling Laws for Neural Language Models">[22]</a></sup><sup class="cite"><a id="cite-23" href="#ref-23" role="doc-biblioref" aria-label="Reference 23, Scaling laws for video diffusion transformers" title="Scaling laws for video diffusion transformers">[23]</a></sup> and Sutton’s <em>The Bitter Lesson</em><sup class="cite"><a id="cite-24" href="#ref-24" role="doc-biblioref" aria-label="Reference 24, The Bitter Lesson" title="The Bitter Lesson">[24]</a></sup>. At scale, Code2Video can supply training data and motion guides for video models, while scores on generated clips can help train the LLM.</p>
+      <ol aria-label="How Code2Video and video generation models can help each other">
+        <li><strong>Training data.</strong> Code2Video can generate paired clips at scale to teach video models how to make precise edits.</li>
+        <li><strong>Prompt enhancement.</strong> Code2Video can turn a request into a prompt and a rough animation showing the intended motion and timing.</li>
+        <li><strong>Feedback for the LLM.</strong> An LLM can use a video model as a tool. Scores from the resulting clips can guide policy gradient updates to the LLM.</li>
+      </ol>
+
+      <h2 id="references">References</h2>
+      <ol class="refs">
+        <li id="ref-1">MiniMax. <a href="https://www.minimax.io/blog/m4" rel="noopener" target="_blank">MiniMax M4: The Intelligence Frontier Under Compute Constraints</a>. 2026.</li>
+        <li id="ref-2">Anthropic. <a href="https://www.anthropic.com/claude/fable" rel="noopener" target="_blank">Claude Fable 5.2</a>. 2026.</li>
+        <li id="ref-3">OpenAI. <a href="https://openai.com/index/introducing-gpt-6-3-astra/" rel="noopener" target="_blank">Introducing GPT-6.3 Astra</a>. 2026.</li>
+        <li id="ref-4">MiniMax. <a href="https://huggingface.co/MiniMaxAI/MiniMax-H3" rel="noopener" target="_blank">MiniMax-H3 model card</a> and <a href="https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md" rel="noopener" target="_blank">prompt writing guide</a>. 2026.</li>
+        <li id="ref-5">MDN Web Docs. <a href="https://developer.mozilla.org/en-US/docs/Web/HTML" rel="noopener" target="_blank">HTML</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/SVG" rel="noopener" target="_blank">SVG</a> and the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API" rel="noopener" target="_blank">Canvas API</a>.</li>
+        <li id="ref-6">Three.js. <a href="https://threejs.org/manual/pages/creating-a-scene" rel="noopener" target="_blank">Creating a scene</a>.</li>
+        <li id="ref-7">Blender. <a href="https://docs.blender.org/api/current/info_quickstart.html" rel="noopener" target="_blank">Python API quickstart</a>.</li>
+        <li id="ref-8">Epic Games. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/cinematics-and-movie-making-in-unreal-engine" rel="noopener" target="_blank">Cinematics and movie making in Unreal Engine</a>.</li>
+        <li id="ref-9">Google DeepMind. <a href="https://deepmind.google/models/genie/" rel="noopener" target="_blank">Genie</a>. 2026.</li>
+        <li id="ref-10">Remotion. <a href="https://www.remotion.dev/docs/" rel="noopener" target="_blank">Documentation</a>.</li>
+        <li id="ref-11">Manim Community. <a href="https://docs.manim.community/en/stable/" rel="noopener" target="_blank">Manim documentation</a>.</li>
+        <li id="ref-12">FFmpeg. <a href="https://ffmpeg.org/ffmpeg.html" rel="noopener" target="_blank">Command-line documentation</a> and <a href="https://ffmpeg.org/ffmpeg-formats.html#image2" rel="noopener" target="_blank">image sequences</a>.</li>
+        <li id="ref-13">Yu et al. <a href="https://arxiv.org/abs/2611.40817" rel="noopener" target="_blank">CodingDINO: Learning to Represent What We See as Code with Agentic Reinforcement Learning</a>. <a href="https://arxiv.org/html/2611.40817#S3" rel="noopener" target="_blank">Section 3</a> and <a href="https://arxiv.org/html/2611.40817v2#S3.p1.g1" rel="noopener" target="_blank">Figure 2</a>, 2026. <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">Figure 2 license</a>.</li>
+        <li id="ref-14">Gao et al. <a href="https://arxiv.org/abs/2610.22341" rel="noopener" target="_blank">3DCodeVerse: Exploring 3D Worlds as Code</a>. <a href="https://arxiv.org/html/2610.22341#S5.SS2" rel="noopener" target="_blank">Section 5.2, Table 2</a>, 2026.</li>
+        <li id="ref-15">Lipman et al. <a href="https://arxiv.org/abs/2210.02747" rel="noopener" target="_blank">Flow Matching for Generative Modeling</a>. arXiv:2210.02747, 2022.</li>
+        <li id="ref-16">Pelican ride. <a href="code2video-assets/pelican-h3.txt" rel="noopener" target="_blank">Original prompts</a>, <a href="code2video-assets/pelican.js" rel="noopener" target="_blank">scene code</a> and <a href="code2video-assets/pelican-counts.py" download>token counting script</a>.</li>
+        <li id="ref-17"><a href="https://arxiv.org/abs/2611.04916" rel="noopener" target="_blank">Behind Video Generation: Observations and Insights on Multimodal Understanding from Kling</a>. <a href="https://arxiv.org/pdf/2611.04916#page=22" rel="noopener" target="_blank">Section 5.3</a> and <a href="https://arxiv.org/pdf/2611.04916#page=24" rel="noopener" target="_blank">Table 13</a>, 2026.</li>
+        <li id="ref-18">OpenAI. <a href="https://github.com/openai/tiktoken" rel="noopener" target="_blank">tiktoken</a>. The shared encoding here is <code>o200k_base</code>.</li>
+        <li id="ref-19">Sand AI. <a href="https://sand.ai/blog/magi-2/" rel="noopener" target="_blank">MAGI-2: A 480B Frontier Video Generation Model</a>. 2026.</li>
+        <li id="ref-20">Qihang Cao, Haozhe Liu, Tian Ye, Jiawang Bian, Song Han and Enze Xie. <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/" rel="noopener" target="_blank">Can LLMs Replace Video Diffusion Models?</a> <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#code-guides-diffusion" rel="noopener" target="_blank">Section 3</a>. NVLabs, December 7, 2026.</li>
+        <li id="ref-21">Lee et al. <a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Lee_Generative_Video_Motion_Editing_with_3D_Point_Tracks_CVPR_2026_paper.pdf#page=5" rel="noopener" target="_blank">Generative Video Motion Editing with 3D Point Tracks</a>. Figure 5, CVPR, 2026.</li>
+        <li id="ref-22">Kaplan et al. <a href="https://arxiv.org/abs/2001.08361" rel="noopener" target="_blank">Scaling Laws for Neural Language Models</a>. 2020.</li>
+        <li id="ref-23">Yin et al. <a href="https://arxiv.org/abs/2411.17470" rel="noopener" target="_blank">Towards Precise Scaling Laws for Video Diffusion Transformers</a>. 2024.</li>
+        <li id="ref-24">Richard S. Sutton. <a href="https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf" rel="noopener" target="_blank">The Bitter Lesson</a>. March 13, 2019.</li>
+      </ol>
+
+      <h2 id="citation">Cite this post</h2>
+      <div class="bib-box">
+        <header><strong>BibTeX</strong><button type="button" id="bib-copy" aria-live="polite">Copy</button><a href="code2video.bib" download>Download .bib</a></header>
+        <pre id="bib-entry">@misc{guan2026code2video,
+  author = {Guan, Kaisi},
+  title  = {Will {LLM}-based {code2video} replace video generation models?},
+  year   = {2026},
+  month  = dec,
+  url    = {https://guankaisi.github.io/code2video.html}
+}</pre>
+      </div>
+      </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer"><a href="notebook.html">← All posts</a><a href="#top">Back to top ↑</a></footer>
+
+  <script>
+  (() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const icons = {
+      retry: 'M4 5v6h6M4.5 10a8 8 0 1 1 1.4 7.1',
+      pause: 'M5 3h5v18H5zM14 3h5v18h-5z',
+      play: 'M6 2.5v19L22 12z'
+    };
+    function icon(name) {
+      return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
+    }
+
+    function setupReading() {
+      const header = document.querySelector('.header');
+      const menu = header.querySelector('.toc');
+      const chapters = document.querySelector('.chapters');
+      chapters.append(menu.querySelector('ul').cloneNode(true));
+      const links = Array.from(chapters.querySelectorAll('a'));
+      const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+      let previousY = scrollY;
+      let active;
+      function trackReading() {
+        if (Math.abs(scrollY - previousY) > 5) {
+          header.classList.toggle('away', scrollY > 54 && scrollY > previousY);
+          previousY = scrollY;
+        }
+        const limit = Math.min(160, innerHeight * .26);
+        const section = sections.findLastIndex(element => element.getBoundingClientRect().top <= limit);
+        const current = links[Math.max(0,section)];
+        if (current === active) return;
+        active?.removeAttribute('aria-current');
+        active = current;
+        active.setAttribute('aria-current', 'location');
+        // Keep the current heading visible in the sidebar on short screens.
+        const list = chapters.firstElementChild;
+        if (list.scrollHeight <= list.clientHeight) return;
+        const bounds = list.getBoundingClientRect();
+        const row = active.getBoundingClientRect();
+        if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+        if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top;
+      }
+      // Return to the exact occurrence when a source is cited more than once.
+      const back = document.createElement('a');
+      back.className = 'ref-return';
+      back.setAttribute('role', 'doc-backlink');
+      back.setAttribute('aria-label', 'Back to citation');
+      back.title = 'Back to citation';
+      document.addEventListener('click', event => {
+        if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+        const citation = event.target.closest('a[role="doc-biblioref"]');
+        if (!citation || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        back.href = '#' + citation.id;
+        document.getElementById(citation.hash.slice(1))?.append(back);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open) {
+          menu.open = false;
+          menu.querySelector('summary').focus();
+        }
+      });
+
+      const destination = document.getElementById(location.hash.slice(1));
+      document.fonts.ready.then(() => {
+        if (destination && location.hash === '#' + destination.id) destination.scrollIntoView();
+        trackReading();
+      });
+      window.addEventListener('scroll', trackReading, { passive: true });
+      window.addEventListener('resize', trackReading);
+      trackReading();
+    }
+
+    function setupRide() {
+      const root = document.getElementById('ride');
+      const films = [...root.querySelectorAll('video')];
+      const [master, second] = films;
+      const slider = root.querySelector('input');
+      const out = root.querySelector('output');
+      const playButton = root.querySelector('.ride-play');
+      const marks = root.querySelectorAll('[data-frame]');
+      const message = root.querySelector('.ride-message');
+      const fps = 24;
+      let running = false, raf, previous = -1, runId = 0;
+      function display(frame) {
+        if (frame === previous) return;
+        previous = frame;
+        slider.value = frame;
+        slider.style.setProperty('--pos', frame / 4.8 + '%');
+        slider.setAttribute('aria-valuetext', (frame / fps).toFixed(2) + ' seconds');
+        out.value = '0:' + String(Math.floor(frame / fps)).padStart(2,'0') + ' / 0:20';
+        marks.forEach((button,i) => {
+          const current = frame >= Number(button.dataset.frame) && (!marks[i+1] || frame < Number(marks[i+1].dataset.frame));
+          button.setAttribute('aria-pressed', current);
+        });
+      }
+      function updateButton() {
+        const replay = !running && Number(slider.value) === 480;
+        playButton.innerHTML = icon(replay ? 'retry' : running ? 'pause' : 'play');
+        playButton.classList.toggle('replay', replay);
+        playButton.setAttribute('aria-label', (replay ? 'Replay' : running ? 'Pause' : 'Play') + ' ride');
+      }
+      function stop() {
+        runId++;
+        running = false;
+        cancelAnimationFrame(raf);
+        films.forEach(film => film.pause());
+        second.playbackRate = 1;
+        updateButton();
+      }
+      function seek(frame) {
+        stop();
+        films.forEach(film => { film.currentTime = frame / fps; });
+        display(frame);
+        updateButton();
+      }
+      function tick() {
+        if (!running) return;
+        display(Math.min(480,Math.floor(master.currentTime * fps)));
+        const drift = second.currentTime - master.currentTime;
+        // Correct small clock differences gradually, without repeatedly seeking.
+        if (!second.seeking) {
+          const rate = Math.abs(drift) < .009 ? 1 : drift > 0 ? .96 : 1.04;
+          if (Math.abs(drift) > .12) second.currentTime = master.currentTime;
+          else if (second.playbackRate !== rate) second.playbackRate = rate;
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      async function toggle() {
+        if (running) return seek(Math.min(479,Math.floor(master.currentTime * fps)));
+        if (Number(slider.value) >= 480) seek(0);
+        message.textContent = '';
+        running = true;
+        const id = ++runId;
+        updateButton();
+        try {
+          await Promise.all(films.map(film => film.play()));
+          if (running && id === runId) tick();
+        } catch (error) {
+          if (id !== runId) return;
+          stop();
+          message.textContent = 'Could not play both films. Please try again.';
+        }
+      }
+      master.addEventListener('ended', () => {
+        stop();
+        second.currentTime = master.duration;
+        display(480);
+        updateButton();
+      });
+      root.querySelectorAll('.screen button, .ride-play').forEach(b => b.addEventListener('click',toggle));
+      marks.forEach(b => b.addEventListener('click', () => seek(Number(b.dataset.frame))));
+      slider.addEventListener('input', () => seek(slider.valueAsNumber));
+      document.querySelectorAll('[data-jump]').forEach(link => {
+        link.addEventListener('click', event => {
+          if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) seek(Number(link.dataset.jump));
+        });
+      });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+      new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stop(); }).observe(root);
+      slider.style.setProperty('--pos','0%');
+      out.value = '20 s · 24 fps';
+      updateButton();
+    }
+
+    const copyBib = document.getElementById('bib-copy');
+    let copyTimer;
+    copyBib.addEventListener('click', async () => {
+      const entry = document.getElementById('bib-entry');
+      clearTimeout(copyTimer);
+      try {
+        await navigator.clipboard.writeText(entry.textContent);
+        copyBib.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(entry);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyBib.textContent = 'Selected';
+      }
+      copyTimer = setTimeout(() => { copyBib.textContent = 'Copy'; }, 2000);
+    });
+    setupReading();
+    setupRide();
+
+    // Both walkthroughs use one clock for progress, animation and pause/resume.
+    function createPlayer(root, options) {
+      const tabs = root.querySelector('.loop-tabs');
+      const timeline = root.querySelector('.loop-steps');
+      const toggle = root.querySelector('.loop-toggle');
+      const end = root.querySelector('.loop-end');
+      const stage = root.querySelector('.loop-stage');
+      const text = root.querySelector('.lc-text');
+      let tab = 0, step = 0, elapsed = 0, lastTime = 0, request;
+      let playing = !reduce, visible = false, running = false;
+      let names, current, finished = false;
+
+      function frame(now) {
+        if (lastTime) elapsed += now - lastTime;
+        lastTime = now;
+        if (elapsed >= options.duration) {
+          if (step === names.length - 1) return finish();
+          show(step + 1);
+        }
+        current.style.setProperty('--progress', elapsed / options.duration);
+        options.animate?.(elapsed, step, tab);
+        request = requestAnimationFrame(frame);
+      }
+
+      function sync() {
+        const label = playing ? 'Pause' : 'Play';
+        toggle.innerHTML = icon(label.toLowerCase());
+        toggle.setAttribute('aria-label', label);
+        toggle.title = label + ' walkthrough';
+        root.classList.toggle('paused', !playing);
+        text.setAttribute('aria-live', playing ? 'off' : 'polite');
+        const active = playing && visible && !document.hidden;
+        if (active === running) return;
+        running = active;
+        lastTime = 0;
+        if (running) request = requestAnimationFrame(frame);
+        else cancelAnimationFrame(request);
+        options.motion?.(running);
+      }
+
+      function show(index) {
+        step = index;
+        elapsed = 0;
+        current = timeline.children[step];
+        for (const button of timeline.children) {
+          button.style.removeProperty('--progress');
+          button.classList.toggle('done', Number(button.dataset.step) < step);
+          if (button === current) button.setAttribute('aria-current', 'step');
+          else button.removeAttribute('aria-current');
+        }
+        finished = false;
+        toggle.hidden = false;
+        end.textContent = 'skip';
+        options.render(tab, step, running);
+        options.animate?.(elapsed, step, tab);
+      }
+
+      function select(index) {
+        tab = index;
+        Array.from(tabs.children).forEach((button, i) => button.setAttribute('aria-pressed', i === tab));
+        names = options.prepare(tab);
+        timeline.replaceChildren();
+        names.forEach((name, i) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.title = name;
+          button.dataset.step = i;
+          button.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + name);
+          button.innerHTML = '<span class="loop-bar"></span>';
+          timeline.append(button);
+        });
+        show(0);
+      }
+
+      function pause() {
+        playing = false;
+        sync();
+      }
+      function seek(index, offset) {
+        pause();
+        if (offset === undefined || step !== index || finished) show(index);
+        if (offset !== undefined) {
+          // A scrub updates the playback clock as well as the preview.
+          elapsed = offset;
+          current.style.setProperty('--progress', elapsed / options.duration);
+          options.animate?.(elapsed, step, tab);
+        }
+      }
+      function finish() {
+        pause();
+        if (step !== names.length - 1) show(names.length - 1);
+        current.style.setProperty('--progress', 1);
+        finished = true;
+        toggle.hidden = true;
+        end.innerHTML = icon('retry') + 'play again';
+      }
+      end.addEventListener('click', () => {
+        if (!finished) return finish();
+        show(0);
+        playing = true;
+        sync();
+      });
+
+      function pick(event) {
+        const target = event.target.closest('[data-step]');
+        if (target) seek(Number(target.dataset.step));
+      }
+      options.tabs.forEach((name, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = name;
+        button.addEventListener('click', () => { if (tab !== i) select(i); });
+        tabs.append(button);
+      });
+      timeline.addEventListener('click', pick);
+      stage.addEventListener('click', pick);
+      stage.addEventListener('keydown', event => {
+        if (event.target.matches('g.node') && ['Enter',' '].includes(event.key)) {
+          event.preventDefault();
+          pick(event);
+        }
+      });
+      root.querySelector('.prev').addEventListener('click', () => seek((step + names.length - 1) % names.length));
+      root.querySelector('.next').addEventListener('click', () => seek((step + 1) % names.length));
+      toggle.addEventListener('click', () => {
+        playing = !playing;
+        sync();
+      });
+      select(0);
+      sync();
+      document.addEventListener('visibilitychange', sync);
+      new IntersectionObserver(([entry]) => {
+        visible = entry.intersectionRatio >= .18;
+        sync();
+      }, { threshold: 0.18 }).observe(root);
+      return { pause, seek };
+    }
+
+    function setupLoop() {
+      const root = document.getElementById('loop');
+      const steps = ['Prompt','Write code','Render a draft','Inspect the frame','Fix & retry','Final result'];
+      const routes = [
+        {
+          name: 'Web graphics', scene: 'web', title: 'Lighthouse island',
+          detail: ['scene brief','Three.js','WebGL','shore and light','live island'],
+          prompt: 'Build a lighthouse on a rocky island. Let the beam sweep across the water as gulls circle overhead.',
+          write: 'Place the camera above the water and build the tower from tapered rings.',
+          source: 'camera.position.set(0, 6.2, 14);\ncamera.lookAt(0, 2.15, 0);\nconst radius = y => .558 - y * .084;',
+          draft: 'Rotate the first version. Look at the lantern and the edge of the island.',
+          inspect: ['The lantern stays dark.','The shore forms a perfect circle.'],
+          fix: 'Sweep a beam across the scene and break up the shoreline with rocks and foam.',
+          diff: '- uniform cylinder and flat water\n+ layered cliffs and 55 rocks\n+ sea.uniforms.clock.value = time;',
+          output: ['The beacon sweeps over the sea.','Foam follows the rocky shoreline.'],
+          before: [[38,13,13,21],[54,65,24,23]], after: [[37,6,18,29],[54,63,25,23]]
+        },
+        {
+          name: '3D and game engines', scene: 'studio', title: 'Porcelain coffee cup',
+          detail: ['product shot','geometry','materials','light and form','turntable'],
+          prompt: 'Turn a blue and white porcelain cup in warm light. Add a gold rim, a matching saucer and fresh coffee.',
+          write: 'Revolve a cross section around the vertical axis to build a cup with a hollow interior.',
+          source: 'const points = profile.map(\n  p => new THREE.Vector2(...p)\n);\nnew THREE.LatheGeometry(points, 128);',
+          draft: 'Render the silhouette in a plain material before adding the glaze.',
+          inspect: ['The cup has no handle.','The base seems to float above the wood.'],
+          fix: 'Shape the handle along a curve. Add a patterned glaze, a saucer and contact shadows.',
+          diff: '- roughness: 1\n+ roughness: .245, clearcoat: .83\n+ tube(piece, handlePath, .111,\n+      porcelain, 84, 24);',
+          output: ['The glaze catches the light as the cup turns.','A soft shadow anchors the saucer to the table.'],
+          before: [[60,28,19,33],[32,66,32,14]], after: [[67,22,20,43],[30,73,40,19]]
+        },
+        {
+          name: 'Video tools', scene: 'motion', title: 'Tide chart',
+          detail: ['timing brief','timeline','draw frames','final frame','4-second loop'],
+          prompt: 'Show twelve hours of tides in four seconds. Make it easy to read the low tide and the final water level.',
+          write: 'Map elapsed time to the cursor position. Hold the last frame so the values are readable.',
+          source: 'const duration = 4;\nconst u = smooth((time - .14) / 3.16);\nconst x = left + span * u;',
+          draft: 'Draw the curve from five sample points and label every hour.',
+          inspect: ['The tide changes direction abruptly.','The hourly labels run together.'],
+          fix: 'Sample the curve more often, label every third hour and add a moving height reading.',
+          diff: '- const steps = 4;\n+ const n = Math.ceil(180 * end);\n- stamp(i * 60)\n+ stamp(j * 180)',
+          output: ['The height follows a smooth curve.','Five labels span the twelve hours.'],
+          before: [[35,51,30,21],[8,81,84,15]], after: [[37,47,26,27],[8,81,84,16]]
+        }
+      ];
+      const stage = root.querySelector('.loop-stage');
+      const text = root.querySelector('.lc-text');
+      const media = root.querySelector('.lc-media');
+      const marks = root.querySelector('.lc-marks');
+      const tag = root.querySelector('.lc-tag');
+      const hint = root.querySelector('.lc-hint');
+      const flip = root.querySelector('.lc-flip');
+      const clipToggle = root.querySelector('.clip-toggle');
+      const names = ['Prompt', 'Write code', 'Render', 'Inspect', 'Fix & retry', 'Output'];
+      let route, step, running, preview, moving = false;
+
+      // Trace the rounded return line from Inspect to Write code at any column width.
+      function fitReturnPath() {
+        const retry = stage.querySelector('.retry');
+        const width = retry.getBoundingClientRect().width;
+        retry.style.setProperty('--return-path',
+          `path("M ${width-1} 22 V 10 Q ${width-1} 1 ${width-10} 1 H 10 Q 1 1 1 10 V 24")`);
+      }
+      new ResizeObserver(fitReturnPath).observe(stage);
+
+      function prepare(index) {
+        const details = routes[index].detail;
+        stage.innerHTML = '<div class="workflow">' + names.map((name, i) => {
+          if (i === 4) return '<button type="button" data-step="4" class="retry"><span>Fix &amp; retry</span></button>';
+          return '<button type="button" data-step="' + i + '"><span class="step-label">' + name +
+            '</span><small>' + details[i === 5 ? 4 : i] + '</small></button>';
+        }).join('') + '</div>';
+        fitReturnPath();
+        return steps;
+      }
+
+      // Hold the camera still during inspection so the numbered callouts stay registered.
+      function animate(active) {
+        moving = active;
+        preview?.contentWindow?.postMessage({type:'loop-motion', active}, '*');
+        clipToggle.innerHTML = active ? icon('pause') + 'Pause clip' : icon('play') + 'Play clip';
+      }
+      function motion(active) {
+        running = active;
+        stage.classList.toggle('tracing', active);
+        if (active) stage.querySelector('.once')?.classList.remove('once');
+        animate(active && step !== 3 && step !== 4);
+      }
+      function displayVersion(draft) {
+        const compare = step === 4, inspect = step === 3 || compare;
+        const src = 'code2video-assets/loop-scene.html?scene=' + route.scene + '&v=' + (draft ? 1 : 2);
+        if (inspect || preview?.getAttribute('src') !== src) {
+          const frame = document.createElement('iframe');
+          frame.title = route.title + (draft ? ', draft' : ', revised');
+          frame.addEventListener('load', () => { if (preview === frame) animate(moving); });
+          frame.src = src;
+          preview = frame;
+          media.replaceChildren(frame);
+        }
+        const boxes = inspect ? (draft ? route.before : route.after) : [];
+        marks.classList.toggle('good', !draft);
+        marks.hidden = false;
+        marks.innerHTML = boxes.map(([x,y,w,h],i) =>
+          '<i style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%"><b>' + (i+1) + '</b></i>'
+        ).join('');
+        tag.textContent = inspect ? (draft ? 'First draft' : 'Revised frame') : step === 2 ? 'First draft' :
+                          step === 5 ? 'Final result' : 'Target preview';
+        flip.hidden = !compare;
+        flip.children[0].setAttribute('aria-pressed',draft);
+        flip.children[1].setAttribute('aria-pressed',!draft);
+        hint.hidden = compare || route.scene === 'motion';
+        clipToggle.hidden = inspect || route.scene !== 'motion';
+        motion(running);
+      }
+
+      function snippet([content, kind]) {
+        const block = document.createElement('pre');
+        block.className = 'lc-code';
+        if (kind === 'say') {
+          block.classList.add('say');
+          block.textContent = '“' + content + '”';
+        } else if (kind === 'diff') {
+          for (const line of content.split('\n')) {
+            const span = document.createElement('span');
+            span.className = line.startsWith('-') ? 'del' : 'add';
+            span.textContent = line;
+            if (block.childNodes.length) block.append('\n');
+            block.append(span);
+          }
+        } else if (kind === 'bad' || kind === 'good') {
+          block.classList.add('list');
+          for (const line of content.split('\n')) {
+            const item = document.createElement('span');
+            const number = document.createElement('b');
+            item.className = 'row';
+            number.className = kind;
+            number.textContent = line[0];
+            item.append(number, line.slice(3));
+            block.append(item);
+          }
+        } else {
+          block.textContent = content;
+        }
+        return block;
+      }
+
+      function render(index, next, active) {
+        route = routes[index];
+        step = next;
+        running = active;
+        stage.querySelectorAll('button').forEach((button, i) => {
+          if (i === step) button.setAttribute('aria-current','step');
+          else button.removeAttribute('aria-current');
+          button.classList.toggle('done',i < step);
+          const edge = i === [1, 2, 3, 4, 4, 5][step];
+          button.classList.toggle('flow-edge', edge);
+          button.classList.toggle('once', edge && !active);
+        });
+        const heading = document.createElement('h5');
+        heading.textContent = steps[step];
+        text.replaceChildren(heading);
+        const copy = ['Describe the shot.', route.write, route.draft, 'What would you change?',
+                      route.fix, 'Check the result against the prompt.'][step];
+        const description = document.createElement('p');
+        description.textContent = copy;
+        text.append(description);
+        const items = step === 3 ? route.inspect : step === 5 ? route.output : null;
+        if (items) {
+          text.append(snippet([items.map((item,i) => (i+1) + '  ' + item).join('\n'), step === 3 ? 'bad' : 'good']));
+        } else if (step === 2) {
+          const source = document.createElement('a');
+          source.href = 'code2video-assets/loop-' + route.scene + '.js';
+          source.textContent = 'View scene code ↗';
+          source.target = '_blank';
+          source.rel = 'noopener';
+          description.append(' ',source);
+        } else {
+          text.append(snippet(step === 0 ? [route.prompt,'say'] :
+                              step === 1 ? [route.source,'code'] : [route.diff,'diff']));
+        }
+        displayVersion(step === 2 || step === 3);
+      }
+
+      const player = createPlayer(root, {
+        tabs: routes.map(item => item.name), duration: 5100, prepare, render, motion
+      });
+      clipToggle.addEventListener('click', () => {
+        const play = !moving;
+        player.pause();
+        animate(play);
+      });
+      Array.from(flip.children).forEach((button, i) => {
+        button.addEventListener('click', () => {
+          player.pause();
+          displayVersion(i === 0);
+        });
+      });
+      window.addEventListener('message', event => {
+        if (event.source === preview?.contentWindow && event.data === 'loop-drag') {
+          player.pause();
+          marks.hidden = true;
+        }
+      });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) animate(false); });
+      new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) animate(false);
+      }).observe(root);
+    }
+
+    function setupFlow() {
+      const root = document.getElementById('fm');
+      const F = {"enc":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mrow><mi mathvariant=\"normal\">E</mi><mi mathvariant=\"normal\">n</mi><mi mathvariant=\"normal\">c</mi></mrow><mo stretchy=\"false\">(</mo><mtext>video</mtext><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">x_1 = \\mathrm{Enc}(\\text{video})</annotation></semantics></math></span>","mix":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy=\"false\">)</mo><mtext> </mtext><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><mi>t</mi><mtext> </mtext><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding=\"application/x-tex\">x_t = (1 - t)\\,x_0 + t\\,x_1</annotation></semantics></math></span>","pred":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>v</mi><mo>=</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mtext> </mtext><mi>t</mi><mo separator=\"true\">,</mo><mtext> </mtext><mi>c</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">v = v_\\theta(x_t,\\, t,\\, c)</annotation></semantics></math></span>","loss":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi mathvariant=\"script\">L</mi><mo>=</mo><mi mathvariant=\"normal\">∥</mi><mi>v</mi><mo>−</mo><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy=\"false\">)</mo><msup><mi mathvariant=\"normal\">∥</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">\\mathcal{L} = \\| v - (x_1 - x_0) \\|^2</annotation></semantics></math></span>","upd":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>θ</mi><mo>←</mo><mi>θ</mi><mo>−</mo><mi>η</mi><mtext> </mtext><msub><mi mathvariant=\"normal\">∇</mi><mi>θ</mi></msub><mi mathvariant=\"script\">L</mi></mrow><annotation encoding=\"application/x-tex\">\\theta \\leftarrow \\theta - \\eta\\,\\nabla_\\theta \\mathcal{L}</annotation></semantics></math></span>","cond":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>c</mi><mo>=</mo><msub><mrow><mi mathvariant=\"normal\">E</mi><mi mathvariant=\"normal\">n</mi><mi mathvariant=\"normal\">c</mi></mrow><mi>c</mi></msub><mo stretchy=\"false\">(</mo><mtext>condition</mtext><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">c = \\mathrm{Enc}_c(\\text{condition})</annotation></semantics></math></span>","x0":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>∼</mo><mi mathvariant=\"script\">N</mi><mo stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">x_0 \\sim \\mathcal{N}(0, I)</annotation></semantics></math></span>","cfg":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>v</mi><mo>=</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mtext> </mtext><mi>t</mi><mo separator=\"true\">,</mo><mtext> </mtext><mi>c</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">v = v_\\theta(x_t,\\, t,\\, c)</annotation></semantics></math></span>","euler":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mi mathvariant=\"normal\">Δ</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mi mathvariant=\"normal\">Δ</mi><mi>t</mi><mo>⋅</mo><mi>v</mi></mrow><annotation encoding=\"application/x-tex\">x_{t+\\Delta t} = x_t + \\Delta t \\cdot v</annotation></semantics></math></span>","dec":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mtext>video</mtext><mo>=</mo><mrow><mi mathvariant=\"normal\">D</mi><mi mathvariant=\"normal\">e</mi><mi mathvariant=\"normal\">c</mi></mrow><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\text{video} = \\mathrm{Dec}(x_1)</annotation></semantics></math></span>","pe":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><msup><mi>p</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo>=</mo><mrow><mi mathvariant=\"normal\">P</mi><mi mathvariant=\"normal\">E</mi></mrow><mo stretchy=\"false\">(</mo><mi>p</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">p&#x27; = \\mathrm{PE}(p)</annotation></semantics></math></span>","icond":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mi>c</mi><mo>=</mo><msub><mrow><mi mathvariant=\"normal\">E</mi><mi mathvariant=\"normal\">n</mi><mi mathvariant=\"normal\">c</mi></mrow><mi>c</mi></msub><mo stretchy=\"false\">(</mo><msup><mi>p</mi><mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">′</mo></msup><mo separator=\"true\">,</mo><mtext> image</mtext><mo separator=\"true\">,</mo><mtext> video</mtext><mo separator=\"true\">,</mo><mtext> audio</mtext><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">c = \\mathrm{Enc}_c(p&#x27;,\\ \\text{image},\\ \\text{video},\\ \\text{audio})</annotation></semantics></math></span>","lossbox":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi mathvariant=\"script\">L</mi><mo>=</mo><mi mathvariant=\"normal\">∥</mi><mi>v</mi><mo>−</mo><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy=\"false\">)</mo><msup><mi mathvariant=\"normal\">∥</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">\\mathcal{L} = \\| v - (x_1 - x_0) \\|^2</annotation></semantics></math></span>"};
+
+      // a tiny "clean" picture and a fixed noise pattern, 6 x 4 cells
+      var CLEAN = [
+        ['#280c02', '#100401', '#1b0a03', '#1b0e07', '#23120b', '#0e0502'],
+        ['#270c02', '#73330a', '#af5617', '#994917', '#b06329', '#773204'],
+        ['#8a532d', '#7e3c13', '#844018', '#7d3c18', '#83390e', '#762a01'],
+        ['#a85d27', '#8d4414', '#6c2d0b', '#4f210b', '#3c1003', '#7d300b']
+      ];
+      var seed = 7, NOISE = CLEAN.map(function (row) { return row.map(function () {
+        seed = (seed * 16807) % 2147483647; var g = 70 + seed % 150;
+        seed = (seed * 16807) % 2147483647; var d = seed % 30 - 15;
+        return [g + d, g, g - d];
+      }); });
+      function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+      function color(r, c, t) {
+        var a = NOISE[r][c], b = hex(CLEAN[r][c]);
+        return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(',') + ')';
+      }
+      function cells(x, y, size, cls) {
+        var out = '';
+        for (var r = 0; r < 4; r++) for (var c = 0; c < 6; c++)
+          out += '<rect class="cell ' + (cls || '') + '" data-r="' + r + '" data-c="' + c + '" x="' + (x + c * size) + '" y="' + (y + r * size) + '" width="' + size + '" height="' + size + '"/>';
+        return out;
+      }
+      function paint(scope, t) {
+        Array.prototype.forEach.call(scope.querySelectorAll('.cell'), function (el) {
+          el.style.fill = color(+el.dataset.r, +el.dataset.c, t);
+        });
+      }
+
+      var GW = 54, GH = 36;
+      function node(n) {
+        var g = '<g class="node' + (n.src ? ' src' : '') + (n.key ? ' key' : '') + '" data-id="' + n.id + '" tabindex="0" role="button" aria-label="' + n.aria + '">';
+        if (n.kind === 'box') {
+          g += '<rect x="' + (n.x - n.w / 2) + '" y="' + (n.y - n.h / 2) + '" width="' + n.w + '" height="' + n.h + '" rx="8"/>';
+          if (n.math) g += '<foreignObject x="' + (n.x - n.w / 2) + '" y="' + (n.y - n.h / 2) + '" width="' + n.w + '" height="' + n.h + '"><div xmlns="http://www.w3.org/1999/xhtml" class="fm-math">' + F[n.math] + '</div></foreignObject>';
+          var lines = (n.label || '').split('|');
+          lines.forEach(function (l, i) {
+            g += '<text class="name" x="' + n.x + '" y="' + (n.y + 4 + (i - (lines.length - 1) / 2) * 14) + '" text-anchor="middle">' + l + '</text>';
+          });
+        } else {
+          var clip = n.kind === 'clip', w = clip ? 72 : GW, h = clip ? 48 : GH, x = n.x - w / 2, y = n.y - h / 2;
+          if (clip) {
+            g += '<rect class="frame" x="' + (x + 5) + '" y="' + (y - 9) + '" width="' + (w + 6) + '" height="' + (h + 6) + '" rx="4"/>' +
+                 '<rect class="frame" x="' + (x + 1) + '" y="' + (y - 6) + '" width="' + (w + 6) + '" height="' + (h + 6) + '" rx="4"/>';
+          }
+          g += '<rect class="frame" x="' + (x - 3) + '" y="' + (y - 3) + '" width="' + (w + 6) + '" height="' + (h + 6) + '" rx="4"/>' +
+            (clip ? '<image class="pic" href="code2video-assets/pelican-h3.jpg" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid slice"/>' : cells(x, y, 9));
+        }
+        g += '</g>';
+        if (n.detail) g += '<text class="detail" data-for="' + n.id + '" x="' + n.x + '" y="' + (n.above ? n.y - GH / 2 - 11 : n.y + (n.kind === 'box' ? n.h / 2 : n.kind === 'clip' ? 27 : GH / 2 + 3) + 15) + '" text-anchor="middle">' + n.detail + '</text>';
+        return g;
+      }
+      function edge(e) {
+        const route = narrow.matches ? e.d : e.d + ' L' + e.head.split(' ')[0];
+        return '<g class="edge" data-edge="' + e.id + '" aria-hidden="true"><path d="' + route + '"/><polygon points="' + e.head + '"/>' +
+          '<polyline points="-5,-4 0,0 -5,4"><animateMotion begin="indefinite" dur="1.6s" fill="freeze" ' +
+          'path="' + route + '" rotate="auto"/></polyline></g>' +
+          (e.label ? '<text class="edge-label" data-for="' + e.id + '" x="' + e.lx + '" y="' + e.ly + '" text-anchor="middle">' + e.label + '</text>' : '');
+      }
+
+      const TABS = [
+        {
+          name: 'Training', view: '0 10 720 252',
+          nodes: [
+            { id: 'src', kind: 'box', src: true, x: 62, y: 36, w: 100, h: 34, label: 'conditions', aria: 'Conditions', step: 2 },
+            { id: 'cenc', kind: 'box', x: 205, y: 36, w: 150, h: 34, label: 'Condition encoders', aria: 'Condition encoders', step: 2 },
+            { id: 'video', kind: 'clip', x: 62, y: 118, detail: 'real video', aria: 'Real video', step: 0 },
+            { id: 'enc', kind: 'box', x: 200, y: 118, w: 140, h: 40, label: 'VAE encoder', aria: 'VAE encoder', step: 0 },
+            { id: 'x1', kind: 'grid', x: 318, y: 118, mix: 1, detail: 'x\u2081 latent', aria: 'Clean latent', step: 0 },
+            { id: 'x0', kind: 'grid', x: 318, y: 214, mix: 0, detail: 'x\u2080 noise', aria: 'Noise', step: 1 },
+            { id: 'time', kind: 'box', src: true, x: 422, y: 89, w: 100, h: 40, label: 'Timestep|t', aria: 'Timestep', step: 1 },
+            { id: 'xt', kind: 'grid', x: 422, y: 166, mix: 't', detail: 'x\u209c mix', aria: 'Mixed latent', step: 1 },
+            { id: 'net', kind: 'box', x: 536, y: 166, w: 104, h: 48, label: 'DiT|v\u03b8', aria: 'DiT', step: 2 },
+            { id: 'loss', kind: 'box', x: 658, y: 166, w: 116, h: 48, math: 'lossbox', aria: 'Loss', step: 3 }
+          ],
+          edges: [
+            { id: 's', d: 'M112 36 H124', head: '128,36 121,32 121,40' },
+            { id: 'a', d: 'M102 118 H124', head: '128,118 121,114 121,122' },
+            { id: 'b', d: 'M270 118 H280', head: '284,118 277,114 277,122' },
+            { id: 'c', d: 'M352 118 H360 a10 10 0 0 1 10 10 V156 a10 10 0 0 0 10 10 H384', head: '388,166 381,162 381,170' },
+            { id: 'd', d: 'M352 214 H360 a10 10 0 0 0 10 -10 V176 a10 10 0 0 1 10 -10 H384', head: '388,166 381,162 381,170' },
+            { id: 'mixTime', d: 'M422 109 V135', head: '422,141 418,134 426,134' },
+            { id: 'netTime', d: 'M472 89 H491 Q501 89 501 99 V133', head: '501,139 497,132 505,132' },
+            { id: 'e', d: 'M456 166 H474', head: '478,166 471,162 471,170' },
+            { id: 'f', d: 'M280 36 H526 a10 10 0 0 1 10 10 V134', head: '536,139 532,132 540,132', label: 'c', lx: 548, ly: 96 },
+            { id: 'g', d: 'M588 166 H594', head: '598,166 591,162 591,170' },
+            { id: 'h', d: 'M658 192 V222 a10 10 0 0 1 -10 10 H546 a10 10 0 0 1 -10 -10 V198', head: '536,193 532,200 540,200', label: 'update \u03b8', lx: 599, ly: 250 }
+          ],
+          steps: [
+            { name: 'Encode', on: ['video', 'enc', 'x1'], edges: ['a', 'b'], text: 'The VAE compresses a real clip into a small latent.', eq: 'enc' },
+            { name: 'Add noise', on: ['x0', 'time', 'xt'], edges: ['c', 'd', 'mixTime'], text: 'Sample a timestep t and mix noise with the clean latent. Drag t from 0 (pure noise) to 1 (clean video).', eq: 'mix' },
+            { name: 'Predict velocity', on: ['src', 'cenc', 'time', 'net'], edges: ['s', 'e', 'f', 'netTime'], text: 'The DiT takes the mixed latent, the same timestep t and the conditioning tokens c. It predicts the velocity at that point.', eq: 'pred' },
+            { name: 'Compare', on: ['loss'], edges: ['g'], text: 'The target is the velocity of the straight line. The loss is the squared difference.', eq: 'loss' },
+            { name: 'Update', on: ['net'], edges: ['h'], text: 'The gradient updates the weights. Then repeat with a new clip, new noise and a new t.', eq: 'upd' }
+          ]
+        },
+        {
+          name: 'Inference', view: '0 10 720 252',
+          nodes: [
+            { id: 'src', kind: 'box', src: true, x: 40, y: 36, w: 60, h: 34, label: 'prompt', aria: 'User prompt', step: 0 },
+            { id: 'pe', kind: 'box', key: true, x: 160, y: 36, w: 148, h: 34, label: 'Prompt enhancement', detail: 'PE \u00b7 an LLM rewrites the prompt', aria: 'Prompt enhancement', step: 0 },
+            { id: 'cenc', kind: 'box', x: 326, y: 36, w: 150, h: 34, label: 'Condition encoders', aria: 'Condition encoders', step: 1 },
+            { id: 'other', kind: 'box', src: true, x: 486, y: 36, w: 134, h: 34, label: 'other conditions', detail: 'image \u00b7 video \u00b7 audio', aria: 'Other conditions', step: 1 },
+            { id: 'x0', kind: 'grid', x: 62, y: 150, mix: 0, detail: 'x\u2080 noise', aria: 'Noise', step: 2 },
+            { id: 'xt', kind: 'grid', x: 180, y: 150, mix: 't', above: true, detail: 'x\u209c', aria: 'Current latent', step: 2 },
+            { id: 'net', kind: 'box', x: 326, y: 150, w: 112, h: 48, label: 'DiT|v\u03b8', aria: 'DiT', step: 3 },
+            { id: 'step', kind: 'box', x: 446, y: 150, w: 96, h: 48, label: 'Euler step|x + \u0394t\u00b7v', aria: 'Euler step', step: 4 },
+            { id: 'dec', kind: 'box', x: 562, y: 150, w: 84, h: 40, label: 'VAE|decoder', aria: 'VAE decoder', step: 5 },
+            { id: 'video', kind: 'clip', x: 664, y: 150, detail: 'video', aria: 'Generated video', step: 5 }
+          ],
+          edges: [
+            { id: 's', d: 'M70 36 H80', head: '84,36 77,32 77,40' },
+            { id: 'p', d: 'M234 36 H245', head: '249,36 242,32 242,40' },
+            { id: 'o', d: 'M419 36 H409', head: '403,36 410,32 410,40' },
+            { id: 'a', d: 'M96 150 H142', head: '146,150 139,146 139,154' },
+            { id: 'b', d: 'M214 150 H264', head: '268,150 261,146 261,154' },
+            { id: 'c', d: 'M326 53 V118', head: '326,123 322,116 330,116', label: 'c', lx: 338, ly: 90 },
+            { id: 'd', d: 'M382 150 H392', head: '396,150 389,146 389,154' },
+            { id: 'e', d: 'M446 176 V212 a10 10 0 0 1 -10 10 H190 a10 10 0 0 1 -10 -10 V182', head: '180,177 176,184 184,184', label: 'repeat N steps', lx: 313, ly: 240 },
+            { id: 'f', d: 'M494 150 H514', head: '518,150 511,146 511,154' },
+            { id: 'g', d: 'M604 150 H619', head: '623,150 616,146 616,154' }
+          ],
+          steps: [
+            { name: 'Enhance prompt', on: ['src', 'pe'], edges: ['s'], eq: 'pe' },
+            { name: 'Encode conditions', on: ['cenc', 'other'], edges: ['o', 'p'], eq: 'icond' },
+            { name: 'Start from noise', on: ['x0', 'xt'], edges: ['a'], eq: 'x0' },
+            { name: 'Predict velocity', on: ['net'], edges: ['b', 'c'], eq: 'cfg' },
+            { name: 'Step and repeat', on: ['step', 'xt'], edges: ['d', 'e'], eq: 'euler' },
+            { name: 'Decode', on: ['dec', 'video'], edges: ['f', 'g'], eq: 'dec' }
+          ]
+        }
+      ];
+
+      // The same clickable graph laid out top to bottom on narrow screens.
+      const narrow = matchMedia('(max-width: 610px)');
+      const compact = [
+        {
+          view: '0 0 340 389',
+          positions: {
+            video: [48,43], enc: [169,43,110], x1: [290,43],
+            src: [60,187], x0: [181,110], time: [181,187], xt: [290,187],
+            cenc: [82,270,146], net: [260,270,112], loss: [260,350,126]
+          },
+          paths: {
+            a: ['M88 43 H111'], b: ['M224 43 H256'],
+            c: ['M301 84 V161','down'], d: ['M214 110 H264 Q274 110 274 120 V161','down'],
+            mixTime: ['M231 187 H256'], netTime: ['M181 207 V219 Q181 229 191 229 H216 Q226 229 226 239 V242','down'],
+            s: ['M60 204 V250','down'], e: ['M290 228 V243','down'],
+            f: ['M155 270 H201','right',178,260], g: ['M260 294 V323','down'],
+            h: ['M197 350 H170 Q160 350 160 340 V320 Q160 310 170 310 H220 Q230 310 230 300 V297','up',118,333]
+          }
+        },
+        {
+          view: '0 0 340 404',
+          positions: {
+            src: [62,28,80], pe: [240,28,156], cenc: [240,106], other: [78,106],
+            x0: [47,188], xt: [141,188], net: [258,188],
+            step: [258,278,110], dec: [258,363,110], video: [102,350]
+          },
+          paths: {
+            s: ['M102 28 H159'], p: ['M240 69 V86','down'], o: ['M145 106 H162'],
+            a: ['M79 188 H107'], b: ['M173 188 H199'], c: ['M258 123 V161','down',270,146],
+            d: ['M258 212 V251','down'], e: ['M203 278 H151 Q141 278 141 268 V215','up',91,261],
+            f: ['M258 302 V340','down'], g: ['M203 363 H147','left']
+          }
+        }
+      ];
+
+      function compactDiagram(tab) {
+        const { view, positions, paths } = compact[tab];
+        const nodes = TABS[tab].nodes.map(node => {
+          const [x,y,w = node.w] = positions[node.id];
+          return { ...node, x, y, w };
+        });
+        const edges = TABS[tab].edges.map(edge => {
+          const [d, direction = 'right', lx, ly] = paths[edge.id];
+          const curve = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          curve.setAttribute('d', d);
+          const { x, y } = curve.getPointAtLength(curve.getTotalLength());
+          const head = {
+            right: [[x,y],[x-6,y-4],[x-6,y+4]],
+            left: [[x,y],[x+6,y-4],[x+6,y+4]],
+            down: [[x,y],[x-4,y-6],[x+4,y-6]],
+            up: [[x,y],[x-4,y+6],[x+4,y+6]]
+          }[direction].join(' ');
+          return { ...edge, d, head, lx, ly };
+        });
+        return { view, nodes, edges };
+      }
+      const stage = root.querySelector('.loop-stage');
+      const preview = root.querySelector('.fm-preview');
+      const text = root.querySelector('.lc-text');
+      const controls = root.querySelector('.fm-ctl');
+      const duration = 5000;
+      const samplingDuration = duration - 1000;
+      const inferenceNotes = [
+        'A language model expands a short prompt into a more detailed description.',
+        'The encoders turn the prompt and any reference media into conditioning tokens.',
+        'Sampling starts with a grid of Gaussian noise.',
+        'The DiT predicts a velocity from the current latent, time and conditions.',
+        'Each Euler step advances t by 1/N. Choose the total number of steps, then drag the slider to inspect each one.',
+        'At the end of the trajectory, the VAE decodes the final latent into video frames.'
+      ];
+      let time = .4, samples = 8, phase = 0, selected = 0;
+      let tracing = false, lastMix, output;
+      preview.innerHTML = cells(3, 3, 30);
+      // Hold the noise pattern fixed so changing time is reversible.
+      const noiseLayer = root.querySelector('.latent-preview canvas');
+      const context = noiseLayer.getContext('2d');
+      const noise = context.createImageData(noiseLayer.width, noiseLayer.height);
+      for (let i = 0; i < noise.data.length; i += 4) {
+        const value = Math.random() * 255;
+        noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = value;
+        noise.data[i + 3] = 255;
+      }
+      context.putImageData(noise, 0, 0);
+
+      function draw() {
+        const diagram = narrow.matches ? compactDiagram(phase) : TABS[phase];
+        stage.innerHTML = '<svg viewBox="' + diagram.view + '" role="group" aria-label="' + TABS[phase].name + ' diagram">' +
+          diagram.edges.map(edge).join('') + diagram.nodes.map(node).join('') + '</svg>';
+        for (const item of diagram.nodes) {
+          const element = stage.querySelector('[data-id="' + item.id + '"]');
+          element.dataset.step = item.step;
+          if (typeof item.mix === 'number') paint(element, item.mix);
+        }
+        lastMix = null;
+      }
+
+      function prepare(tab) {
+        phase = tab;
+        const title = tab === 0 ? 'Flow Matching Train' : 'Flow Matching Inference';
+        document.querySelectorAll('#fm-title, a[href="#fm"]').forEach(label => {
+          label.textContent = title;
+        });
+        draw();
+        if (tab === 0) {
+          controls.innerHTML = '<label for="mix-time">Timestep</label>' +
+            '<input id="mix-time" type="range" min="0" max="1" step=".01" value="' + time + '" aria-label="Timestep t">' +
+            '<output for="mix-time"></output>';
+          const input = controls.querySelector('input');
+          input.addEventListener('input', () => {
+            time = input.valueAsNumber;
+            player.pause();
+            if (selected !== 1) player.seek(1);
+            showMix(time);
+          });
+        } else {
+          controls.innerHTML = '<label for="inference-count">Steps</label>' +
+            '<select id="inference-count" aria-label="Total inference steps"></select>' +
+            '<input id="inference-steps" type="range" min="0" max="' + samples + '" step="1" value="0" aria-label="Current inference step">' +
+            '<output for="inference-steps"></output>';
+          const count = controls.querySelector('select');
+          const input = controls.querySelector('input');
+          for (let n = 1; n <= 20; n++) count.add(new Option(n, n));
+          count.value = samples;
+          const scrub = k => player.seek(4, samplingDuration * k / samples);
+          input.addEventListener('pointerdown', player.pause);
+          input.addEventListener('input', () => scrub(input.valueAsNumber));
+          count.addEventListener('change', () => {
+            // Keep the same point on the trajectory, rounded to the new grid.
+            const fraction = input.valueAsNumber / samples;
+            samples = Number(count.value);
+            input.max = samples;
+            lastMix = null;
+            scrub(Math.round(fraction * samples));
+          });
+        }
+        output = controls.querySelector('output');
+        return TABS[tab].steps.map(step => step.name);
+      }
+
+      function showMix(mix) {
+        if (lastMix === mix) return;
+        lastMix = mix;
+        noiseLayer.style.opacity = 1 - mix;
+        paint(preview, mix);
+        paint(stage.querySelector('[data-id="xt"]'), mix);
+        controls.style.setProperty('--time', (mix * 100) + '%');
+        if (phase === 0) {
+          output.textContent = 't = ' + mix.toFixed(2);
+          const timestep = stage.querySelector('[data-id="time"]');
+          timestep.querySelector('.name:last-child').textContent = output.textContent;
+          timestep.setAttribute('aria-label', 'Timestep ' + output.textContent);
+        } else {
+          const k = Math.round(mix * samples);
+          const slider = controls.querySelector('input');
+          slider.value = k;
+          slider.setAttribute('aria-valuetext', 'Step ' + k + ' of ' + samples);
+          output.textContent = k + ' / ' + samples;
+        }
+      }
+
+      function render(tab, index) {
+        selected = index;
+        const { steps } = TABS[tab];
+        const step = steps[index];
+        const seenNodes = steps.slice(0,index).flatMap(s => s.on);
+        for (const node of stage.querySelectorAll('.node')) {
+          const id = node.dataset.id;
+          const active = step.on.includes(id);
+          node.classList.toggle('on', active);
+          node.classList.toggle('done', !active && seenNodes.includes(id));
+          node.classList.toggle('pending', tab === 1 && id === 'video' && index !== 5);
+          node.setAttribute('aria-pressed', active);
+        }
+        for (const edge of stage.querySelectorAll('.edge')) {
+          const active = step.edges.includes(edge.dataset.edge);
+          edge.classList.toggle('on', active);
+        }
+        traceEdges();
+        for (const label of stage.querySelectorAll('[data-for]')) {
+          const id = label.dataset.for;
+          label.classList.toggle('on', step.on.includes(id) || step.edges.includes(id));
+        }
+        text.innerHTML = '<h5>' + step.name + '</h5><p>' + (step.text || inferenceNotes[index]) +
+          '</p><div class="fm-eq">' + F[step.eq] + '</div>';
+        showMix(tab === 0 ? time : index === 5 ? 1 : 0);
+      }
+
+      // Manual selection shows one pass. Playback follows the active edges until the next step.
+      function traceEdges() {
+        if (reduce) return;
+        const diagram = stage.querySelector('svg');
+        diagram.unpauseAnimations();
+        for (const edge of diagram.querySelectorAll('.edge')) {
+          const motion = edge.querySelector('animateMotion');
+          if (!motion?.beginElement) continue;
+          if (edge.classList.contains('moving')) motion.endElement();
+          const on = edge.classList.contains('on');
+          edge.classList.toggle('moving', on);
+          if (!on) continue;
+          motion.setAttribute('repeatCount', tracing ? 'indefinite' : '1');
+          motion.beginElement();
+        }
+      }
+
+      function animate(elapsed, step, tab) {
+        if (tab === 1 && step === 4) {
+          const k = Math.min(samples, Math.floor(elapsed * samples / samplingDuration + 1e-9));
+          showMix(k / samples);
+        }
+      }
+      const player = createPlayer(root, {
+        tabs: ['Training', 'Inference'],
+        duration, prepare, render, animate,
+        motion(active) {
+          tracing = active;
+          if (active) traceEdges();
+          else stage.querySelector('svg').pauseAnimations();
+        }
+      });
+      narrow.addEventListener('change', () => {
+        const current = lastMix;
+        draw();
+        render(phase, selected);
+        showMix(current);
+      });
+    }
+
+    function setupPromptExamples() {
+      const root = document.getElementById('pe-demo');
+      const buttons = root.querySelectorAll('button');
+      const select = root.querySelector('select');
+      const brief = root.querySelector('#pe-brief');
+      const fields = root.querySelectorAll('.pe-field span');
+      // Each pair describes the two alternatives for one cue. Shared text stays unmarked.
+      const examples = [
+        {
+          brief: 'In ten seconds, show a pelican cycling by the sea ',
+          phrases: ['from dawn to noon', 'from noon to night'],
+          shot: [
+            '[Shot 1] Live-action, wide side view. A white pelican rides a turquoise bicycle to the right along a coastal path. The camera tracks alongside at saddle height, keeping both wheels in frame. ',
+            ['A headlamp lights the road in the blue hour. At 00:03.000 the horizon turns pink. At 00:05.000 the sun clears the water and a strip of gold crosses the bird’s breast. By 00:09.500 the bicycle casts a short shadow directly beneath it.',
+             'The midday sun casts a short shadow beneath the bicycle. At 00:04.500 the sun touches the horizon and the shadow stretches across the road. At 00:06.000 the sun disappears. By 00:08.000 the headlamp lights a patch of pavement under a starry sky.'],
+            ' The pelican completes one pedal revolution per second throughout the shot.'
+          ],
+          sound: [
+            'A steady chain whirr and tire hiss continue over soft surf. ',
+            ['Gulls call as the sun rises, then fall quiet.', 'Crickets become audible as the headlamp comes on.']
+          ]
+        },
+        {
+          brief: 'Film the pelican riding past a red fence post. In a single shot, ',
+          phrases: ['follow the rider', 'let the rider pass'],
+          shot: [
+            '[Shot 1] Live-action, ten seconds in warm evening light. A white pelican rides a turquoise bicycle from left to right at a constant pace. A red post stands between the path and the sea. ',
+            ['The camera trucks right at the bicycle’s speed. Both wheels stay in frame with the crank centered. The post slides in from the right, passes behind the crank at 00:05.000 and exits left. The bird stays the same size.',
+             'The camera holds a fixed wide shot with the post centered. The bicycle enters from the left. At 00:05.000 the crank passes in front of the post. By 00:09.000 the rear wheel exits right. Hold on the empty path for the last second.']
+          ],
+          sound: [
+            ['The chain stays close and evenly audible as the camera follows the rider.', 'The chain approaches from the left, peaks as the bicycle crosses the center, then fades to the right.'],
+            ' A low wash of surf continues throughout.'
+          ]
+        },
+        {
+          brief: 'Follow the pelican along the seawall for ten seconds. As a wave breaks, ',
+          phrases: ['bring out the waves', 'bring out the chain'],
+          shot: [
+            '[Shot 1] Live-action, medium-wide profile at dusk. The camera tracks right beside a white pelican on a turquoise bicycle. The near pedal clicks once at the top of each turn. At 00:03.000 a swell rises behind the seawall. At 00:04.000 the pedal reaches the top just as the crest collapses into spray. ',
+            ['The crash masks that click. The next clicks emerge one by one as the foam drains away.',
+             'A sharp metallic click cuts through the crash. The next clicks stay equally clear as the foam drains away.'],
+            ' The rider keeps the same cadence and both tires stay on the dry path.'
+          ],
+          sound: [
+            ['The broad rush of water fills the foreground, swells over the drivetrain, then recedes into a hiss.',
+             'Close, dry chain clicks sit above a softer wash of breaking water. The spacing and level of the clicks stay constant.'],
+            ' A light wind continues underneath.'
+          ]
+        }
+      ];
+      const choices = examples.map(() => 0);
+      let current = 0;
+      function update() {
+        const index = select.selectedIndex;
+        choices[current] = index;
+        const {shot, sound} = examples[current];
+        [shot, sound].forEach((parts, i) => {
+          fields[i].replaceChildren(...parts.map(part => {
+            if (typeof part === 'string') return part;
+            const mark = document.createElement('mark');
+            mark.textContent = part[index];
+            return mark;
+          }));
+        });
+      }
+      function show(i) {
+        const example = examples[i];
+        buttons.forEach((item, j) => item.setAttribute('aria-pressed', i === j));
+        current = i;
+        brief.textContent = example.brief;
+        select.replaceChildren(...example.phrases.map(phrase => new Option(phrase)));
+        select.selectedIndex = choices[i];
+        update();
+      }
+      buttons.forEach((button, i) => button.addEventListener('click', () => show(i)));
+      select.addEventListener('change', update);
+      show(0);
+    }
+
+    function setupLedger() {
+      const root = document.getElementById('budget');
+      const find = selector => root.querySelector(selector);
+      const number = x => x.toLocaleString('en-US');
+      const modes = root.querySelectorAll('.take-head button');
+      const clips = root.querySelectorAll('.clip-choice button');
+      const [left, right] = root.querySelectorAll('.counter-grid section');
+      const source = 7767, prompts = [347, 352], h3 = [366, 367];
+      // The cached column is a subset of the input.
+      const sceneTokens = [...find('tbody').rows].reduce((sum, row) =>
+        sum + Number(row.cells[1].textContent.replaceAll(',', '')) +
+        Number(row.cells[3].textContent.replaceAll(',', '')), 0);
+      const plane = (1344 / 32) * (768 / 32);
+      const slices = 5 * Math.ceil((10 * 24 - 5) / 17) + 2;
+      const shot = slices * plane;
+      const ride = 2 * shot + plane;
+      const select = (list, idx) => list.forEach((b, i) => b.setAttribute('aria-pressed', i === idx));
+      function show(card, n, label) {
+        card.querySelector('strong').textContent = number(n);
+        const caption = card.querySelector('small');
+        const [unit, detail] = label.split(' · ');
+        caption.textContent = unit;
+        if (detail) {
+          const suffix = document.createElement('span');
+          suffix.textContent = detail;
+          caption.append(suffix);
+        }
+      }
+      let segment = 0;
+      function renderClip(i) {
+        select(clips, i);
+        segment = i;
+        const n = i === 0 ? 2 : 1;
+        const text = i === 0 ? h3[0] + h3[1] : h3[i - 1];
+        const ref = i === 1 ? 0 : plane;
+        const rows = n * shot + ref;
+        const duration = ['2 × 10 s', 'first 10 s', 'last 10 s'][i];
+        const grid = i === 1 ? slices + ' × 42 × 24' :
+          (n === 2 ? '2 × ' : '') + number(shot) + ' + ' + number(ref);
+        find('#h3-grid').textContent = grid + ' = ' + number(rows) + ' visual positions';
+        find('#h3-ref').textContent = number(text) + ' prompt tokens. ' + (ref ?
+          'The noon frame adds ' + number(plane) + ' positions to the second shot.' :
+          'The opening shot starts from text alone.');
+        find('#h3-steps').textContent = number(rows) + ' × 50 steps = ' + number(rows * 50) + ' visits per branch.';
+        show(right, rows, 'Visual positions · ' + duration);
+      }
+      function renderMode(i) {
+        select(modes, i);
+        find('.native-counts').hidden = i === 1;
+        find('.file-counts').hidden = i === 0;
+        find('#budget-caption').hidden = i === 1;
+        root.querySelectorAll('.track').forEach(track => { track.hidden = i === 0; });
+        if (i === 1) {
+          const prompt = prompts[0] + prompts[1];
+          show(left, source, 'Program tokens');
+          show(right, prompt, 'Prompt tokens');
+          right.querySelector('.track i').style.width = prompt / source * 100 + '%';
+        } else {
+          show(left, sceneTokens, 'Input + output tokens · 3 calls');
+          renderClip(segment);
+        }
+      }
+      clips.forEach((button, i) => button.addEventListener('click', () => renderClip(i)));
+      modes.forEach((button, i) => button.addEventListener('click', () => renderMode(i)));
+      renderMode(0);
+
+      // Exact strings and o200k_base counts are reproducible with pelican-counts.py.
+      const demo = document.getElementById('paint-demo');
+      const part = selector => demo.querySelector(selector);
+      const swatches = demo.querySelectorAll('.swatches button');
+      const contexts = demo.querySelectorAll('.take-switch button');
+      const [code, video] = demo.querySelectorAll('.counter-grid section');
+      const line = '  const teal=matte(0x0d9796,.29,.32),gold=matte(0xd99a4a,.31,.50);';
+      const outputTokens = [0, 5, 4, 5];
+      let color = 1, context = 0;
+      function repaint() {
+        select(swatches, color);
+        select(contexts, context);
+        const swatch = swatches[color];
+        const name = swatch.title.toLowerCase();
+        const hex = swatch.style.getPropertyValue('--chip').trim();
+        const literal = hex.replace('#', '0x');
+        const changed = color !== 0;
+        const assisted = changed && context !== 2;
+        const full = context === 1;
+        const input = assisted ? (full ? 7778 : 46) : 0;
+        const output = assisted ? outputTokens[color] : 0;
+        demo.style.setProperty('--paint', hex);
+        part('#paint-title').textContent = changed ? 'Make the bicycle ' + name : 'Original bicycle';
+        part('.bike').setAttribute('aria-label', 'Bicycle with a ' + (changed ? name : 'teal') + ' frame');
+        part('#paint-literal').textContent = literal;
+        show(code, input + output, assisted ? 'Text tokens · ' + number(input) + ' in + ' + output + ' out' :
+          changed ? 'Text tokens · manual edit' : 'No edit');
+        show(video, changed ? ride : 0, changed ? 'Visual positions · 2 × 10 s' : 'No rerun');
+        part('#paint-example').hidden = !assisted;
+        part('#paint-input').textContent = 'Make the bicycle ' + name + '. Return only the replacement hex color.\n' +
+          (full ? '[complete pelican.js]' : line);
+        part('#paint-output').textContent = 'Reply · ' + literal + ' (' + output + ' tokens)';
+        part('#paint-explain').textContent = !changed ? 'Teal is the original color. Both films can be reused.' :
+          !assisted ? 'Editing the color by hand requires no LLM call.' :
+          (full ? 'The instruction and the complete source file together use 7,778 input tokens.' :
+          'The instruction and the material line together use 46 input tokens.') +
+          ' This excludes chat history, reasoning and tool calls.';
+        part('#paint-video').hidden = !changed;
+        part('#paint-video').textContent = 'H3 · 2 × ' + number(shot) + ' + ' + number(plane) +
+          ' = ' + number(ride) + ' visual positions. Both prompts would say “' + name + ' bicycle.”';
+      }
+      swatches.forEach((button, i) => button.addEventListener('click', () => { color = i; repaint(); }));
+      contexts.forEach((button, i) => button.addEventListener('click', () => { context = i; repaint(); }));
+      repaint();
+    }
+
+    setupLoop();
+    setupFlow();
+    setupPromptExamples();
+    setupLedger();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Low-poly island, Second version</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#bfe3f2}canvas{display:block;cursor:grab;touch-action:pan-y}canvas:active{cursor:grabbing}</style>
+</head>
+<body>
+<script src="three.min.js"></script>
+<script>
+// Second version of the example: the scene code is what the model wrote; lighting, water and interaction are shared by both previews.
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbfe3f2);
+
+var camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 4.2, 11);
+camera.lookAt(0, 1.7, 0);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b8f71, 1.1));
+var sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
+sun.position.set(4, 6, 3);
+scene.add(sun);
+
+function flat(color) { return new THREE.MeshStandardMaterial({ color: color, flatShading: true }); }
+
+var sea = new THREE.Mesh(new THREE.CircleGeometry(30, 48), flat(0x3f8fb5));
+sea.rotation.x = -Math.PI / 2;
+scene.add(sea);
+
+var island = new THREE.Group();
+scene.add(island);
+var rock = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.1, 1.0, 9), flat(0x8a7f6d));
+rock.position.y = 0.2;
+island.add(rock);
+var grass = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.3, 9), flat(0x7fb069));
+grass.position.y = 0.85;
+island.add(grass);
+
+var tower = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 2.2, 10), flat(0xf4f1ea));
+tower.position.set(0.4, 2.1, 0);
+island.add(tower);
+var band = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.37, 0.45, 10), flat(0xc2552d));
+band.position.set(0.4, 2.1, 0);
+island.add(band);
+var lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.32, 10),
+  new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc94d, emissiveIntensity: 1.5 }));
+lamp.position.set(0.4, 3.36, 0);
+island.add(lamp);
+var cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.4, 10), flat(0xc2552d));
+cap.position.set(0.4, 3.72, 0);
+island.add(cap);
+
+[[-1.4, 0.6, 1], [-0.8, -1.2, 0.8], [1.5, 1.0, 0.7]].forEach(function (p) {
+  var x = p[0], z = p[1], s = p[2];
+  var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.4 * s, 6), flat(0x6b4f3a));
+  trunk.position.set(x, 1.0 + 0.2 * s, z);
+  var crown = new THREE.Mesh(new THREE.ConeGeometry(0.38 * s, 0.9 * s, 7), flat(0x3f7d4f));
+  crown.position.set(x, 1.0 + 0.4 * s + 0.45 * s, z);
+  island.add(trunk, crown);
+});
+</script>
+<script src="island-view.js"></script>
+</body>
+</html>
